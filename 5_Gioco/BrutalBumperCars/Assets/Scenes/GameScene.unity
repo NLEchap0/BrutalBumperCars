@@ -3199,6 +3199,7 @@ GameObject:
   - component: {fileID: 1343300430}
   - component: {fileID: 1343300433}
   - component: {fileID: 1343300432}
+  - component: {fileID: 919132148351114782}
   m_Layer: 0
   m_Name: PlayerCar
   m_TagString: Untagged
@@ -3206,6 +3207,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &919132148351114782
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 919132148351114781}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f097b176d6f5394dbdade7c6a664d97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerName: Player
+  playerColor: {r: 1, g: 1, b: 1, a: 1}
+  maxHealth: 100
+  damageCooldown: 0.4
+  autoRespawnOnDeath: 1
+  respawnDelay: 1.5
+  postRespawnInvulnerability: 1.5
+  minimumImpactSpeed: 4
+  speedToDamageMultiplier: 3.5
+  tieSpeedThreshold: 0.5
 --- !u!1 &4038320875852510008
 GameObject:
   m_ObjectHideFlags: 0
