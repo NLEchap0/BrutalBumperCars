@@ -7,30 +7,54 @@ using UnityEngine;
 [RequireComponent(typeof(BumperCarController))]
 public class BumperCarHealth : MonoBehaviour
 {
-    // --- REGISTRO GLOBALE PER UI ESTERNE ---
     private static readonly List<BumperCarHealth> activeCars = new List<BumperCarHealth>();
     public static IReadOnlyList<BumperCarHealth> AllCars => activeCars;
 
     public static event Action<BumperCarHealth> OnCarRegistered;
     public static event Action<BumperCarHealth> OnCarUnregistered;
+    public static event Action<BumperCarHealth> OnCarIdentityUpdated;
     public static event Action<BumperCarHealth, float, float> OnAnyCarHealthChanged;
 
-    [Header("Identità UI")]
-    [SerializeField] private string playerName = "Player";
-    [SerializeField] private Color playerColor = Color.white;
+    private static readonly Color[] DefaultPlayerPalette =
+    {
+        new Color(0.16f, 0.72f, 1.00f), // P1 - Azzurro elettrico
+        new Color(1.00f, 0.30f, 0.36f), // P2 - Rosso corallo
+        new Color(0.22f, 0.90f, 0.52f), // P3 - Verde smeraldo
+        new Color(1.00f, 0.76f, 0.16f), // P4 - Ambra
+        new Color(0.76f, 0.40f, 1.00f), // P5 - Viola neon
+        new Color(1.00f, 0.48f, 0.18f), // P6 - Arancio
+        new Color(0.18f, 0.92f, 0.88f), // P7 - Ciano
+        new Color(0.96f, 0.36f, 0.78f)  // P8 - Magenta
+    };
+
+    [Header("Identità Player")]
+    [Tooltip("Spunta se questa auto è controllata dal giocatore umano locale.")]
+    [SerializeField] private bool isLocalPlayer = false;
+    [Min(0)]
+    [Tooltip("Lascia 0 per assegnare automaticamente il numero (1, 2, 3...).")]
+    [SerializeField] private int playerNumber = 0;
+    [SerializeField] private bool useCustomColor = false;
+    [SerializeField] private Color customColor = Color.white;
 
     [Header("Impostazioni Salute")]
+    [Min(1f)]
     [SerializeField] private float maxHealth = 100f;
+    [Min(0f)]
     [SerializeField] private float damageCooldown = 0.4f;
 
     [Header("Impostazioni Respawn")]
     [SerializeField] private bool autoRespawnOnDeath = true;
+    [Min(0f)]
     [SerializeField] private float respawnDelay = 1.5f;
+    [Min(0f)]
     [SerializeField] private float postRespawnInvulnerability = 1.5f;
 
     [Header("Impostazioni Danno da Collisione")]
+    [Min(0f)]
     [SerializeField] private float minimumImpactSpeed = 4f;
+    [Min(0f)]
     [SerializeField] private float speedToDamageMultiplier = 3.5f;
+    [Min(0f)]
     [SerializeField] private float tieSpeedThreshold = 0.5f;
 
     private Rigidbody vehicleRigidbody;
@@ -45,8 +69,10 @@ public class BumperCarHealth : MonoBehaviour
     private Vector3 lastPhysicsVelocity;
     private Coroutine respawnCoroutine;
 
-    public string PlayerName => string.IsNullOrWhiteSpace(playerName) ? gameObject.name : playerName;
-    public Color PlayerColor => playerColor;
+    public int PlayerNumber => playerNumber;
+    public bool IsLocalPlayer => isLocalPlayer;
+    public string DisplayName => $"PLAYER {playerNumber}";
+    public Color PlayerColor { get; private set; }
     public float CurrentHealth => currentHealth;
     public float MaxHealth => maxHealth;
     public float NormalizedHealth => maxHealth > 0f ? currentHealth / maxHealth : 0f;
@@ -64,6 +90,9 @@ public class BumperCarHealth : MonoBehaviour
         spawnPosition = transform.position;
         spawnRotation = transform.rotation;
         currentHealth = maxHealth;
+
+        if (!isLocalPlayer)
+            isLocalPlayer = DetectLocalPlayerComponent();
     }
 
     private void OnEnable()
@@ -71,6 +100,7 @@ public class BumperCarHealth : MonoBehaviour
         if (!activeCars.Contains(this))
         {
             activeCars.Add(this);
+            AssignNumberAndColorIfNeeded();
             OnCarRegistered?.Invoke(this);
         }
     }
@@ -85,6 +115,58 @@ public class BumperCarHealth : MonoBehaviour
 
         if (activeCars.Remove(this))
             OnCarUnregistered?.Invoke(this);
+    }
+
+    private void AssignNumberAndColorIfNeeded()
+    {
+        if (playerNumber <= 0)
+        {
+            int candidate = 1;
+            while (IsNumberAlreadyTaken(candidate))
+                candidate++;
+
+            playerNumber = candidate;
+        }
+
+        if (useCustomColor)
+        {
+            PlayerColor = customColor;
+        }
+        else
+        {
+            int paletteIndex = Mathf.Abs(playerNumber - 1) % DefaultPlayerPalette.Length;
+            PlayerColor = DefaultPlayerPalette[paletteIndex];
+        }
+    }
+
+    private bool IsNumberAlreadyTaken(int number)
+    {
+        for (int i = 0; i < activeCars.Count; i++)
+        {
+            if (activeCars[i] != this && activeCars[i].playerNumber == number)
+                return true;
+        }
+        return false;
+    }
+
+    private bool DetectLocalPlayerComponent()
+    {
+        MonoBehaviour[] behaviours = GetComponents<MonoBehaviour>();
+        for (int i = 0; i < behaviours.Length; i++)
+        {
+            if (behaviours[i] == null)
+                continue;
+
+            string typeName = behaviours[i].GetType().Name;
+            if (typeName.IndexOf("Player", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                typeName.IndexOf("Health", StringComparison.OrdinalIgnoreCase) < 0 &&
+                typeName.IndexOf("Bot", StringComparison.OrdinalIgnoreCase) < 0 &&
+                typeName.IndexOf("AI", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void FixedUpdate()
@@ -170,7 +252,6 @@ public class BumperCarHealth : MonoBehaviour
 
     public void RespawnNow()
     {
-        // Resetta posizione, rotazione, velocità e stati interni tramite il tuo controller
         carController.ResetForEpisode(spawnPosition, spawnRotation);
         ResetHealth();
         invulnerableUntilTimestamp = Time.time + postRespawnInvulnerability;
@@ -183,17 +264,23 @@ public class BumperCarHealth : MonoBehaviour
         spawnRotation = newRotation;
     }
 
+    public void SetAsLocalPlayer(bool local, int number = 0)
+    {
+        isLocalPlayer = local;
+        if (number > 0)
+            playerNumber = number;
+
+        AssignNumberAndColorIfNeeded();
+
+        if (isActiveAndEnabled)
+            OnCarIdentityUpdated?.Invoke(this);
+    }
+
     public void ResetHealth()
     {
         currentHealth = maxHealth;
         lastDamageTimestamp = float.NegativeInfinity;
         NotifyHealthChanged();
-    }
-
-    public void SetPlayerIdentity(string displayName, Color color)
-    {
-        playerName = displayName;
-        playerColor = color;
     }
 
     private void NotifyHealthChanged()
