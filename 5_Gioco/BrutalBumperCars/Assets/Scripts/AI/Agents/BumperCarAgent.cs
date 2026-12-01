@@ -4,6 +4,7 @@ using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Sensors;
 using Unity.MLAgents.Policies;
+using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(BumperCarController))]
 [RequireComponent(typeof(Rigidbody))]
@@ -279,13 +280,46 @@ public class BumperCarAgent : Agent
     }
 
 
+
     public override void Heuristic(in ActionBuffers actionsOut)
     {
-        var continuousActions = actionsOut.ContinuousActions;
+        var actions = actionsOut.ContinuousActions;
 
-        // Valori temporanei per verificare il movimento.
-        continuousActions[0] = 0.5f; // Accelerazione
-        continuousActions[1] = 0f;   // Sterzata
+        actions[0] = 0f;
+        actions[1] = 0f;
+
+        Keyboard keyboard = Keyboard.current;
+
+        if (keyboard == null)
+            return;
+
+        // Accelerazione e retromarcia
+        bool forward =
+            keyboard.wKey.isPressed ||
+            keyboard.upArrowKey.isPressed;
+
+        bool backward =
+            keyboard.sKey.isPressed ||
+            keyboard.downArrowKey.isPressed;
+
+        // Sterzata
+        bool left =
+            keyboard.aKey.isPressed ||
+            keyboard.leftArrowKey.isPressed;
+
+        bool right =
+            keyboard.dKey.isPressed ||
+            keyboard.rightArrowKey.isPressed;
+
+        // Azione 0: accelerazione [-1, 1]
+        actions[0] =
+            (forward ? 1f : 0f) -
+            (backward ? 1f : 0f);
+
+        // Azione 1: sterzata [-1, 1]
+        actions[1] =
+            (right ? 1f : 0f) -
+            (left ? 1f : 0f);
     }
 
 }

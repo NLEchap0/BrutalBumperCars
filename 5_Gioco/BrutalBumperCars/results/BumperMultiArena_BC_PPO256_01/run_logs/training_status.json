@@ -1,0 +1,56 @@
+{
+    "BumperCar": {
+        "checkpoints": [
+            {
+                "steps": 261888,
+                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-261888.onnx",
+                "reward": null,
+                "creation_time": 1796114799.6692662,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-261888.pt"
+                ]
+            },
+            {
+                "steps": 524032,
+                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-524032.onnx",
+                "reward": null,
+                "creation_time": 1796114928.7570229,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-524032.pt"
+                ]
+            },
+            {
+                "steps": 786176,
+                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-786176.onnx",
+                "reward": null,
+                "creation_time": 1796115038.8257697,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-786176.pt"
+                ]
+            },
+            {
+                "steps": 884736,
+                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-884736.onnx",
+                "reward": null,
+                "creation_time": 1796115098.2513256,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-884736.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 884736,
+            "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar.onnx",
+            "reward": null,
+            "creation_time": 1796115098.2513256,
+            "auxillary_file_paths": [
+                "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-884736.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.7.1+cu118"
+    }
+}
