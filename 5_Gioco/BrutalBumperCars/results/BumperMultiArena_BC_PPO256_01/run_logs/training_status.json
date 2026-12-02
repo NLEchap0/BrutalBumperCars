@@ -2,49 +2,58 @@
     "BumperCar": {
         "checkpoints": [
             {
-                "steps": 261888,
-                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-261888.onnx",
+                "steps": 3145576,
+                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-3145576.onnx",
                 "reward": null,
-                "creation_time": 1796114799.6692662,
+                "creation_time": 1796222180.7272124,
                 "auxillary_file_paths": [
-                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-261888.pt"
+                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-3145576.pt"
                 ]
             },
             {
-                "steps": 524032,
-                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-524032.onnx",
+                "steps": 3407720,
+                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-3407720.onnx",
                 "reward": null,
-                "creation_time": 1796114928.7570229,
+                "creation_time": 1796222291.7460656,
                 "auxillary_file_paths": [
-                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-524032.pt"
+                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-3407720.pt"
                 ]
             },
             {
-                "steps": 786176,
-                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-786176.onnx",
+                "steps": 3669864,
+                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-3669864.onnx",
                 "reward": null,
-                "creation_time": 1796115038.8257697,
+                "creation_time": 1796222408.825184,
                 "auxillary_file_paths": [
-                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-786176.pt"
+                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-3669864.pt"
                 ]
             },
             {
-                "steps": 884736,
-                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-884736.onnx",
+                "steps": 3932104,
+                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-3932104.onnx",
                 "reward": null,
-                "creation_time": 1796115098.2513256,
+                "creation_time": 1796222514.847001,
                 "auxillary_file_paths": [
-                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-884736.pt"
+                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-3932104.pt"
+                ]
+            },
+            {
+                "steps": 4028872,
+                "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-4028872.onnx",
+                "reward": null,
+                "creation_time": 1796222556.999669,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-4028872.pt"
                 ]
             }
         ],
         "final_checkpoint": {
-            "steps": 884736,
+            "steps": 4028872,
             "file_path": "results\\BumperMultiArena_BC_PPO256_01\\BumperCar.onnx",
             "reward": null,
-            "creation_time": 1796115098.2513256,
+            "creation_time": 1796222556.999669,
             "auxillary_file_paths": [
-                "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-884736.pt"
+                "results\\BumperMultiArena_BC_PPO256_01\\BumperCar\\BumperCar-4028872.pt"
             ]
         }
     },

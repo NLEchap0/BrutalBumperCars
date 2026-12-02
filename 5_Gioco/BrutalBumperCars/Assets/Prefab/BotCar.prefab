@@ -487,7 +487,7 @@ MonoBehaviour:
     VectorActionDescriptions: []
     VectorActionSpaceType: 1
     hasUpgradedBrainParametersWithActionSpec: 1
-  m_Model: {fileID: 5022602860645237092, guid: 7eeaf2573f14b38438f8c3b3c11a1c17, type: 3}
+  m_Model: {fileID: 5022602860645237092, guid: d7a47155f6401854d824295229ad9079, type: 3}
   m_InferenceDevice: 0
   m_BehaviorType: 0
   m_BehaviorName: BumperCar
@@ -584,8 +584,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3f097b176d6f5394dbdade7c6a664d97, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerName: Player
-  playerColor: {r: 1, g: 1, b: 1, a: 1}
+  isLocalPlayer: 0
+  playerNumber: 0
+  useCustomColor: 0
+  customColor: {r: 1, g: 1, b: 1, a: 1}
   maxHealth: 100
   damageCooldown: 0.4
   autoRespawnOnDeath: 1
