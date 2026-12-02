@@ -18,7 +18,8 @@ behaviors:
     reward_signals:
       extrinsic:
         gamma: 0.995              # Alzato da 0.99: con Decision Period = 1 e 7500 step, guarda ~200 step nel futuro (4 sec) invece di 100
-        strength: 1.0    max_steps: 4000000            # 4M step bastano e avanzano per convergere su guida fluida senza collisioni
+        strength: 1.0    
+    max_steps: 4000000            # 4M step bastano e avanzano per convergere su guida fluida senza collisioni
     time_horizon: 256             # Alzato a 256 (da 128) perché con Decision Period = 1 corrispondono a ~5 secondi di guida
     summary_freq: 50000           # Esattamente 1 punto su TensorBoard ogni aggiornamento della rete
     checkpoint_interval: 262144

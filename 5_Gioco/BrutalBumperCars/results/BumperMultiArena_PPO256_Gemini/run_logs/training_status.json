@@ -1,0 +1,56 @@
+{
+    "BumperCar": {
+        "checkpoints": [
+            {
+                "steps": 262026,
+                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-262026.onnx",
+                "reward": -4.026088714599609,
+                "creation_time": 1796225119.7157428,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-262026.pt"
+                ]
+            },
+            {
+                "steps": 524286,
+                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-524286.onnx",
+                "reward": -3.9397901838476006,
+                "creation_time": 1796225257.5429637,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-524286.pt"
+                ]
+            },
+            {
+                "steps": 786296,
+                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-786296.onnx",
+                "reward": -3.651265432437261,
+                "creation_time": 1796225388.6799288,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-786296.pt"
+                ]
+            },
+            {
+                "steps": 875776,
+                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-875776.onnx",
+                "reward": -3.31232787668705,
+                "creation_time": 1796225435.8161192,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-875776.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 875776,
+            "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar.onnx",
+            "reward": -3.31232787668705,
+            "creation_time": 1796225435.8161192,
+            "auxillary_file_paths": [
+                "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-875776.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.7.1+cu118"
+    }
+}
