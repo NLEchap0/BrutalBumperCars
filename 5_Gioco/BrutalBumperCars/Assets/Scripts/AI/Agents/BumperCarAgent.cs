@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
@@ -14,7 +13,7 @@ public class BumperCarAgent : Agent
 {
     [Header("Normalizzazione osservazioni")]
     [SerializeField, Min(0.1f)]
-    private float referenceSpeed = 50f;
+    private float referenceSpeed = 24f;
 
     [SerializeField, Min(0.1f)]
     private float referenceAngularSpeed = 3f;
@@ -28,49 +27,54 @@ public class BumperCarAgent : Agent
     private float lastThrottle;
     private float lastSteer;
 
-
     [Header("Ricompense - Movimento")]
     [SerializeField, Min(0.1f)]
     private float targetForwardSpeed = 15f;
 
     [SerializeField, Min(0f)]
-    private float movementReward = 0.0015f;
+    private float movementReward = 0.004f;
 
     [SerializeField, Min(0f)]
-    private float stationarySpeedThreshold = 1f;
+    private float reversePenalty = 0.003f;
 
     [SerializeField, Min(0f)]
-    private float stationaryPenalty = 0.001f;
+    private float stationarySpeedThreshold = 1.5f;
+
+    [SerializeField, Min(0f)]
+    private float stationaryPenalty = 0.002f;
 
     [Header("Penalità - Collisioni")]
     [SerializeField, Min(0f)]
-    private float obstacleCollisionPenalty = 0.15f;
+    private float obstacleCollisionPenalty = 0.06f;
 
     [SerializeField, Min(0f)]
-    private float carCollisionPenalty = 0.05f;
+    private float obstacleStayPenalty = 0.005f;
+
+    [SerializeField, Min(0f)]
+    private float carCollisionPenalty = 0.02f;
 
     [Header("Stabilità della guida")]
     [SerializeField, Min(0f)]
-    private float throttleChangePenalty = 0.0002f;
+    private float throttleChangePenalty = 0.001f;
 
     [SerializeField, Min(0f)]
-    private float directionSwitchPenalty = 0.0007f;
+    private float directionSwitchPenalty = 0.015f;
 
     [SerializeField, Range(0f, 1f)]
-    private float directionSwitchThreshold = 0.25f;
+    private float directionSwitchThreshold = 0.2f;
 
     [Header("Controllo avanzamento")]
     [SerializeField, Min(0.1f)]
     private float progressCheckInterval = 1f;
 
     [SerializeField, Min(0f)]
-    private float minimumProgressDistance = 0.6f;
+    private float minimumProgressDistance = 2.0f;
 
     [SerializeField, Min(0f)]
-    private float lowProgressPenalty = 0.01f;
+    private float lowProgressPenalty = 0.05f;
 
     private Vector3 lastProgressPosition;
-    private float progressTimer;
+    private float nextProgressCheckTime;
 
     [Header("Debug guida")]
     [SerializeField] private bool debugDriving = false;
@@ -101,7 +105,7 @@ public class BumperCarAgent : Agent
 
         // Ripristina il controllo dell'avanzamento.
         lastProgressPosition = transform.position;
-        progressTimer = 0f;
+        nextProgressCheckTime = Time.fixedTime + progressCheckInterval;
     }
 
     // Raccoglie le informazioni che il bot
@@ -191,16 +195,22 @@ public class BumperCarAgent : Agent
             transform.forward
         );
 
-        // Normalizza la velocità tra 0 e 1.
-        float speedRatio = Mathf.Clamp01(
-            forwardSpeed / targetForwardSpeed
-        );
+        if (forwardSpeed > 0f)
+        {
+            // Normalizza la velocità tra 0 e 1 e premia il movimento in avanti.
+            float speedRatio = Mathf.Clamp01(
+                forwardSpeed / targetForwardSpeed
+            );
+            AddReward(movementReward * speedRatio);
+        }
+        else if (forwardSpeed < -0.5f)
+        {
+            // Penalizza la retromarcia per scoraggiare il loop avanti-indietro.
+            AddReward(-reversePenalty);
+        }
 
-        // Premia il movimento in avanti.
-        AddReward(movementReward * speedRatio);
-
-        // Penalizza il veicolo se rimane quasi fermo.
-        if (body.linearVelocity.magnitude < stationarySpeedThreshold)
+        // Penalizza il veicolo se non avanza abbastanza.
+        if (forwardSpeed < stationarySpeedThreshold)
         {
             AddReward(-stationaryPenalty);
         }
@@ -229,10 +239,10 @@ public class BumperCarAgent : Agent
 
     private void EvaluateProgress()
     {
-        progressTimer += Time.fixedDeltaTime;
-
-        if (progressTimer < progressCheckInterval)
+        if (Time.fixedTime < nextProgressCheckTime)
             return;
+
+        nextProgressCheckTime = Time.fixedTime + progressCheckInterval;
 
         // Calcola lo spostamento orizzontale
         // rispetto all'ultimo controllo.
@@ -251,7 +261,6 @@ public class BumperCarAgent : Agent
         }
 
         lastProgressPosition = transform.position;
-        progressTimer = 0f;
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -270,16 +279,32 @@ public class BumperCarAgent : Agent
         }
     }
 
+    private void OnCollisionStay(Collision collision)
+    {
+        // Penalizza il restare incollati o strisciare contro pareti/ostacoli.
+        if (collision.collider.CompareTag("Obstacle"))
+        {
+            AddReward(-obstacleStayPenalty);
+        }
+    }
+
     private void OnTriggerEnter(Collider other)
     {
-        // Riconosce anche i sensori delle rampe.
+        // Riconosce anche i sensori laterali delle rampe.
         if (other.CompareTag("Obstacle"))
         {
             AddReward(-obstacleCollisionPenalty);
         }
     }
 
-
+    private void OnTriggerStay(Collider other)
+    {
+        // Penalizza il rimanere bloccati dentro i trigger laterali delle rampe.
+        if (other.CompareTag("Obstacle"))
+        {
+            AddReward(-obstacleStayPenalty);
+        }
+    }
 
     public override void Heuristic(in ActionBuffers actionsOut)
     {
@@ -321,5 +346,4 @@ public class BumperCarAgent : Agent
             (right ? 1f : 0f) -
             (left ? 1f : 0f);
     }
-
 }

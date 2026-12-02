@@ -3568,7 +3568,7 @@ MonoBehaviour:
   - {fileID: 410230296}
   - {fileID: 998466981}
   playerCar: {fileID: 0}
-  episodePhysicsSteps: 7500
+  episodePhysicsSteps: 1250
   testResetsInEditor: 0
   logResets: 0
 --- !u!4 &201550868

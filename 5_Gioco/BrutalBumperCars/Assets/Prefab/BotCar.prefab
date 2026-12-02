@@ -508,7 +508,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a5c9d521e5ef4759a8246a07d52221e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  DecisionPeriod: 1
+  DecisionPeriod: 5
   DecisionStep: 0
   TakeActionsBetweenDecisions: 1
 --- !u!114 &7880076365886060548
@@ -527,20 +527,22 @@ MonoBehaviour:
     maxStep: 0
   hasUpgradedFromAgentParameters: 1
   MaxStep: 0
-  referenceSpeed: 50
+  referenceSpeed: 24
   referenceAngularSpeed: 3
   targetForwardSpeed: 15
-  movementReward: 0.0015
-  stationarySpeedThreshold: 1
-  stationaryPenalty: 0.001
-  obstacleCollisionPenalty: 0.15
-  carCollisionPenalty: 0.01
-  throttleChangePenalty: 0.0002
-  directionSwitchPenalty: 0.0007
-  directionSwitchThreshold: 0.25
+  movementReward: 0.004
+  reversePenalty: 0.003
+  stationarySpeedThreshold: 1.5
+  stationaryPenalty: 0.002
+  obstacleCollisionPenalty: 0.06
+  obstacleStayPenalty: 0.005
+  carCollisionPenalty: 0.02
+  throttleChangePenalty: 0.001
+  directionSwitchPenalty: 0.015
+  directionSwitchThreshold: 0.2
   progressCheckInterval: 1
-  minimumProgressDistance: 0.6
-  lowProgressPenalty: 0.01
+  minimumProgressDistance: 2
+  lowProgressPenalty: 0.05
   debugDriving: 0
 --- !u!114 &6593201240654251327
 MonoBehaviour:
@@ -559,8 +561,8 @@ MonoBehaviour:
   - Car
   - Obstacle
   m_RaysPerDirection: 12
-  m_MaxRayDegrees: 180
-  m_SphereCastRadius: 0
+  m_MaxRayDegrees: 130
+  m_SphereCastRadius: 0.25
   m_RayLength: 20
   m_RayLayerMask:
     serializedVersion: 2
