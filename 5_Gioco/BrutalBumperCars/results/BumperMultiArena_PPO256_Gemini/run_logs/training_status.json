@@ -2,49 +2,58 @@
     "BumperCar": {
         "checkpoints": [
             {
-                "steps": 262026,
-                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-262026.onnx",
-                "reward": -4.026088714599609,
-                "creation_time": 1796225119.7157428,
+                "steps": 3145664,
+                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-3145664.onnx",
+                "reward": null,
+                "creation_time": 1796385279.476552,
                 "auxillary_file_paths": [
-                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-262026.pt"
+                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-3145664.pt"
                 ]
             },
             {
-                "steps": 524286,
-                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-524286.onnx",
-                "reward": -3.9397901838476006,
-                "creation_time": 1796225257.5429637,
+                "steps": 3407680,
+                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-3407680.onnx",
+                "reward": 3.787537395954132,
+                "creation_time": 1796385418.5571487,
                 "auxillary_file_paths": [
-                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-524286.pt"
+                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-3407680.pt"
                 ]
             },
             {
-                "steps": 786296,
-                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-786296.onnx",
-                "reward": -3.651265432437261,
-                "creation_time": 1796225388.6799288,
+                "steps": 3669904,
+                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-3669904.onnx",
+                "reward": 3.9198292642831802,
+                "creation_time": 1796385553.4580295,
                 "auxillary_file_paths": [
-                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-786296.pt"
+                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-3669904.pt"
                 ]
             },
             {
-                "steps": 875776,
-                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-875776.onnx",
-                "reward": -3.31232787668705,
-                "creation_time": 1796225435.8161192,
+                "steps": 3931920,
+                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-3931920.onnx",
+                "reward": 3.739402949810028,
+                "creation_time": 1796385686.35285,
                 "auxillary_file_paths": [
-                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-875776.pt"
+                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-3931920.pt"
+                ]
+            },
+            {
+                "steps": 4020912,
+                "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-4020912.onnx",
+                "reward": 3.379157617688179,
+                "creation_time": 1796385727.5170877,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-4020912.pt"
                 ]
             }
         ],
         "final_checkpoint": {
-            "steps": 875776,
+            "steps": 4020912,
             "file_path": "results\\BumperMultiArena_PPO256_Gemini\\BumperCar.onnx",
-            "reward": -3.31232787668705,
-            "creation_time": 1796225435.8161192,
+            "reward": 3.379157617688179,
+            "creation_time": 1796385727.5170877,
             "auxillary_file_paths": [
-                "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-875776.pt"
+                "results\\BumperMultiArena_PPO256_Gemini\\BumperCar\\BumperCar-4020912.pt"
             ]
         }
     },
