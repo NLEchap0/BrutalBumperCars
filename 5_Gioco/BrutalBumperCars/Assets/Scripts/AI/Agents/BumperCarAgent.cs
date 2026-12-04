@@ -283,6 +283,7 @@ public class BumperCarAgent : Agent
 
     private void HandleDamageTaken(float damageAmount, bool causedDeath)
     {
+        Debug.Log("damaged");
         AddReward(-damageAmount * damageTakenPenaltyPerHp);
 
         if (causedDeath)

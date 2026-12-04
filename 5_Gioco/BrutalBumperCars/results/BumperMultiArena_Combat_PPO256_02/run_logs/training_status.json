@@ -1,0 +1,65 @@
+{
+    "BumperCar": {
+        "checkpoints": [
+            {
+                "steps": 1048393,
+                "file_path": "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-1048393.onnx",
+                "reward": -103.12518668616259,
+                "creation_time": 1796392611.4180317,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-1048393.pt"
+                ]
+            },
+            {
+                "steps": 1310717,
+                "file_path": "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-1310717.onnx",
+                "reward": -67.12880594491959,
+                "creation_time": 1796392773.6309319,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-1310717.pt"
+                ]
+            },
+            {
+                "steps": 1572801,
+                "file_path": "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-1572801.onnx",
+                "reward": -63.25059938848019,
+                "creation_time": 1796392937.7630181,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-1572801.pt"
+                ]
+            },
+            {
+                "steps": 1834947,
+                "file_path": "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-1834947.onnx",
+                "reward": -14.119513137774033,
+                "creation_time": 1796393105.4908588,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-1834947.pt"
+                ]
+            },
+            {
+                "steps": 2007099,
+                "file_path": "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-2007099.onnx",
+                "reward": -78.77129292488098,
+                "creation_time": 1796393221.3111336,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-2007099.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 2007099,
+            "file_path": "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar.onnx",
+            "reward": -78.77129292488098,
+            "creation_time": 1796393221.3111336,
+            "auxillary_file_paths": [
+                "results\\BumperMultiArena_Combat_PPO256_02\\BumperCar\\BumperCar-2007099.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.7.1+cu118"
+    }
+}
