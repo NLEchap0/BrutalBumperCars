@@ -79,6 +79,8 @@ public class BumperCarHealth : MonoBehaviour
     public bool IsDead => currentHealth <= 0f;
 
     public event Action<float, float> OnHealthChanged;
+    public event Action<float, bool> OnDamageTaken;
+    public event Action<float, bool> OnDamageDealt;
     public event Action OnVehicleDestroyed;
     public event Action OnVehicleRespawned;
 
@@ -211,10 +213,15 @@ public class BumperCarHealth : MonoBehaviour
             return;
 
         float calculatedDamage = speedDifference * attacker.speedToDamageMultiplier;
-        defender.TakeDamage(calculatedDamage);
+        defender.TakeDamage(calculatedDamage, attacker);
     }
 
     public void TakeDamage(float amount)
+    {
+        TakeDamage(amount, null);
+    }
+
+    public void TakeDamage(float amount, BumperCarHealth attacker)
     {
         if (IsDead || amount <= 0f)
             return;
@@ -225,20 +232,37 @@ public class BumperCarHealth : MonoBehaviour
         if (Time.time - lastDamageTimestamp < damageCooldown)
             return;
 
-        lastDamageTimestamp = Time.time;
+        float previousHealth = currentHealth;
         currentHealth = Mathf.Clamp(currentHealth - amount, 0f, maxHealth);
+        float actualDamage = previousHealth - currentHealth;
+
+        if (actualDamage <= 0f)
+            return;
+
+        lastDamageTimestamp = Time.time;
         NotifyHealthChanged();
 
-        if (IsDead)
-            HandleDeath();
+        bool causedDeath = IsDead;
+
+        if (causedDeath)
+            OnVehicleDestroyed?.Invoke();
+
+        // Notifica prima attaccante e difensore: in training il difensore
+        // potrebbe chiudere subito l'episodio e resettare la salute.
+        if (attacker != null)
+            attacker.NotifyDamageDealt(actualDamage, causedDeath);
+
+        OnDamageTaken?.Invoke(actualDamage, causedDeath);
+
+        // Avvia il respawn temporizzato solo se l'auto è ancora morta
+        // (cioè non è già stata resettata da un EndEpisode in training).
+        if (causedDeath && IsDead && autoRespawnOnDeath && respawnCoroutine == null)
+            respawnCoroutine = StartCoroutine(RespawnRoutine());
     }
 
-    private void HandleDeath()
+    private void NotifyDamageDealt(float damageAmount, bool causedKill)
     {
-        OnVehicleDestroyed?.Invoke();
-
-        if (autoRespawnOnDeath && respawnCoroutine == null)
-            respawnCoroutine = StartCoroutine(RespawnRoutine());
+        OnDamageDealt?.Invoke(damageAmount, causedKill);
     }
 
     private IEnumerator RespawnRoutine()
@@ -256,6 +280,19 @@ public class BumperCarHealth : MonoBehaviour
         ResetHealth();
         invulnerableUntilTimestamp = Time.time + postRespawnInvulnerability;
         OnVehicleRespawned?.Invoke();
+    }
+
+    public void ResetForEpisode()
+    {
+        if (respawnCoroutine != null)
+        {
+            StopCoroutine(respawnCoroutine);
+            respawnCoroutine = null;
+        }
+
+        invulnerableUntilTimestamp = float.NegativeInfinity;
+        lastPhysicsVelocity = Vector3.zero;
+        ResetHealth();
     }
 
     public void SetSpawnPoint(Vector3 newPosition, Quaternion newRotation)

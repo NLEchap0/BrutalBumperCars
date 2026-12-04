@@ -478,12 +478,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_BrainParameters:
-    VectorObservationSize: 6
+    VectorObservationSize: 8
     NumStackedVectorObservations: 1
     m_ActionSpec:
       m_NumContinuousActions: 2
-      BranchSizes: 
-    VectorActionSize: 02000000
+      BranchSizes: 02000000
+    VectorActionSize: 
     VectorActionDescriptions: []
     VectorActionSpaceType: 1
     hasUpgradedBrainParametersWithActionSpec: 1
@@ -529,17 +529,26 @@ MonoBehaviour:
   MaxStep: 0
   referenceSpeed: 24
   referenceAngularSpeed: 3
-  targetForwardSpeed: 15
-  movementReward: 0.004
+  randomizeSpawnYawInTraining: 1
+  targetForwardSpeed: 20
+  movementReward: 0.0025
   reversePenalty: 0.003
   stationarySpeedThreshold: 1.5
   stationaryPenalty: 0.002
   obstacleCollisionPenalty: 0.06
   obstacleStayPenalty: 0.005
-  carCollisionPenalty: 0.02
+  carCollisionPenalty: 0
+  damageTakenPenaltyPerHp: 0.025
+  damageDealtRewardPerHp: 0.025
+  killReward: 1.5
+  deathPenalty: 5
+  endEpisodeOnDeathInTraining: 1
   throttleChangePenalty: 0.001
   directionSwitchPenalty: 0.015
   directionSwitchThreshold: 0.2
+  driftTogglePenalty: 0.0005
+  uselessDriftPenalty: 0.0005
+  minSteerForUsefulDrift: 0.25
   progressCheckInterval: 1
   minimumProgressDistance: 2
   lowProgressPenalty: 0.05
@@ -561,13 +570,13 @@ MonoBehaviour:
   - Car
   - Obstacle
   m_RaysPerDirection: 12
-  m_MaxRayDegrees: 130
-  m_SphereCastRadius: 0.25
+  m_MaxRayDegrees: 180
+  m_SphereCastRadius: 0.3
   m_RayLength: 20
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294966984
-  m_ObservationStacks: 1
+  m_ObservationStacks: 3
   m_AlternatingRayOrder: 1
   m_UseBatchedRaycasts: 0
   rayHitColor: {r: 1, g: 0, b: 0.08701134, a: 1}

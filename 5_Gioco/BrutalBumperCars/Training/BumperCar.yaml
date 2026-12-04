@@ -2,25 +2,26 @@ behaviors:
   BumperCar:
     trainer_type: ppo
     hyperparameters:
-      batch_size: 4096            # Ottimale per 128 agenti in parallelo (16 arene x 8)
-      buffer_size: 65536          # 16x il batch_size (512 step per agente a ogni update)
+      batch_size: 4096
+      buffer_size: 65536
       learning_rate: 0.0003
-      beta: 0.01                 # Tornato a 0.005: con azioni continue e penalty su cambi bruschi di throttle, un beta troppo alto creerebbe rumore continuo
+      beta: 0.008
       epsilon: 0.2
       lambd: 0.95
       num_epoch: 4
       learning_rate_schedule: linear
       beta_schedule: linear
+      epsilon_schedule: linear
     network_settings:
-      normalize: true            
+      normalize: true
       hidden_units: 256
       num_layers: 2
     reward_signals:
       extrinsic:
-        gamma: 0.995              # Alzato da 0.99: con Decision Period = 1 e 7500 step, guarda ~200 step nel futuro (4 sec) invece di 100
-        strength: 1.0    
-    max_steps: 4000000            # 4M step bastano e avanzano per convergere su guida fluida senza collisioni
-    time_horizon: 256             # Alzato a 256 (da 128) perché con Decision Period = 1 corrispondono a ~5 secondi di guida
-    summary_freq: 50000           # Esattamente 1 punto su TensorBoard ogni aggiornamento della rete
-    checkpoint_interval: 262144
+        gamma: 0.995
+        strength: 1.0
     keep_checkpoints: 5
+    checkpoint_interval: 262144
+    max_steps: 4000000
+    time_horizon: 256
+    summary_freq: 50000

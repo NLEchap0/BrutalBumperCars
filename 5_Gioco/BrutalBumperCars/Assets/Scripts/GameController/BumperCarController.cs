@@ -282,6 +282,7 @@ public class BumperCarController : MonoBehaviour
         vehicleRigidbody.angularVelocity = Vector3.zero;
         vehicleRigidbody.position = position;
         vehicleRigidbody.rotation = rotation;
+        transform.SetPositionAndRotation(position, rotation);
     }
 
     private void ResetInternalControlStates()
