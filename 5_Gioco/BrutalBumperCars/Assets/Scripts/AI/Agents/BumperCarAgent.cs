@@ -38,39 +38,48 @@ public class BumperCarAgent : Agent
     private float targetForwardSpeed = 20f;
 
     [SerializeField, Min(0f)]
-    private float movementReward = 0.0025f;
+    private float movementReward = 0.003f;
 
     [SerializeField, Min(0f)]
-    private float reversePenalty = 0.003f;
+    private float reversePenalty = 0.0035f;
 
     [SerializeField, Min(0f)]
-    private float stationarySpeedThreshold = 1.5f;
+    private float stationarySpeedThreshold = 3.5f;
 
     [SerializeField, Min(0f)]
-    private float stationaryPenalty = 0.002f;
+    private float stationaryPenalty = 0.004f;
 
-    [Header("Penalità - Collisioni")]
+    [Header("Penalità - Collisioni & Anti-Incastro")]
     [SerializeField, Min(0f)]
     private float obstacleCollisionPenalty = 0.06f;
 
     [SerializeField, Min(0f)]
+    private float obstacleHitCooldown = 0.5f;
+
+    [SerializeField, Min(0f)]
     private float obstacleStayPenalty = 0.005f;
+
+    [SerializeField, Min(0.5f)]
+    private float maxObstacleStuckTime = 3.0f;
+
+    [SerializeField, Min(0f)]
+    private float obstacleStuckPenalty = 1.0f;
 
     [SerializeField, Min(0f)]
     private float carCollisionPenalty = 0f;
 
     [Header("Ricompense e Penalità - Combattimento")]
     [SerializeField, Min(0f)]
-    private float damageTakenPenaltyPerHp = 0.025f;
+    private float damageTakenPenaltyPerHp = 0.015f;
 
     [SerializeField, Min(0f)]
-    private float damageDealtRewardPerHp = 0.025f;
+    private float damageDealtRewardPerHp = 0.04f;
 
     [SerializeField, Min(0f)]
-    private float killReward = 1.5f;
+    private float killReward = 2.5f;
 
     [SerializeField, Min(0f)]
-    private float deathPenalty = 5.0f;
+    private float deathPenalty = 3.0f;
 
     [SerializeField]
     private bool endEpisodeOnDeathInTraining = true;
@@ -99,13 +108,17 @@ public class BumperCarAgent : Agent
     private float progressCheckInterval = 1f;
 
     [SerializeField, Min(0f)]
-    private float minimumProgressDistance = 2.0f;
+    private float minimumProgressDistance = 2.5f;
 
     [SerializeField, Min(0f)]
-    private float lowProgressPenalty = 0.05f;
+    private float lowProgressPenalty = 0.06f;
 
     private Vector3 lastProgressPosition;
     private float nextProgressCheckTime;
+
+    private float lastObstacleHitTime = float.NegativeInfinity;
+    private float lastObstacleStayFixedTime = float.NegativeInfinity;
+    private float obstacleStuckDuration;
 
     [Header("Debug guida")]
     [SerializeField] private bool debugDriving = false;
@@ -148,6 +161,10 @@ public class BumperCarAgent : Agent
         lastThrottle = 0f;
         lastSteer = 0f;
         lastDrift = false;
+
+        lastObstacleHitTime = float.NegativeInfinity;
+        lastObstacleStayFixedTime = float.NegativeInfinity;
+        obstacleStuckDuration = 0f;
 
         Quaternion spawnRotation = initialRotation;
         if (randomizeSpawnYawInTraining && Academy.Instance.IsCommunicatorOn)
@@ -363,13 +380,50 @@ public class BumperCarAgent : Agent
         lastProgressPosition = transform.position;
     }
 
+    private void HandleObstacleHit()
+    {
+        if (Time.fixedTime - lastObstacleHitTime < obstacleHitCooldown)
+            return;
+
+        lastObstacleHitTime = Time.fixedTime;
+        AddReward(-obstacleCollisionPenalty);
+    }
+
+    private void HandleObstacleStay()
+    {
+        // Evita penalità multiple nello stesso frame fisico se si toccano più collider.
+        if (Time.fixedTime <= lastObstacleStayFixedTime)
+            return;
+
+        float elapsedSinceLastStay = Time.fixedTime - lastObstacleStayFixedTime;
+        if (elapsedSinceLastStay <= Time.fixedDeltaTime * 2.5f)
+        {
+            obstacleStuckDuration += Time.fixedDeltaTime;
+        }
+        else
+        {
+            obstacleStuckDuration = Time.fixedDeltaTime;
+        }
+
+        lastObstacleStayFixedTime = Time.fixedTime;
+        AddReward(-obstacleStayPenalty);
+
+        // Se il bot rimane incastrato troppo a lungo in training, chiude l'episodio in sicurezza.
+        if (obstacleStuckDuration >= maxObstacleStuckTime && Academy.Instance.IsCommunicatorOn)
+        {
+            obstacleStuckDuration = 0f;
+            AddReward(-obstacleStuckPenalty);
+            EndEpisode();
+        }
+    }
+
     private void OnCollisionEnter(Collision collision)
     {
         Collider other = collision.collider;
 
         if (other.CompareTag("Obstacle"))
         {
-            AddReward(-obstacleCollisionPenalty);
+            HandleObstacleHit();
         }
         else if (carCollisionPenalty > 0f && other.CompareTag("Car"))
         {
@@ -381,7 +435,7 @@ public class BumperCarAgent : Agent
     {
         if (collision.collider.CompareTag("Obstacle"))
         {
-            AddReward(-obstacleStayPenalty);
+            HandleObstacleStay();
         }
     }
 
@@ -389,7 +443,7 @@ public class BumperCarAgent : Agent
     {
         if (other.CompareTag("Obstacle"))
         {
-            AddReward(-obstacleCollisionPenalty);
+            HandleObstacleHit();
         }
     }
 
@@ -397,7 +451,7 @@ public class BumperCarAgent : Agent
     {
         if (other.CompareTag("Obstacle"))
         {
-            AddReward(-obstacleStayPenalty);
+            HandleObstacleStay();
         }
     }
 

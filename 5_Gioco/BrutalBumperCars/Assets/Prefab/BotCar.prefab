@@ -531,17 +531,20 @@ MonoBehaviour:
   referenceAngularSpeed: 3
   randomizeSpawnYawInTraining: 1
   targetForwardSpeed: 20
-  movementReward: 0.0025
-  reversePenalty: 0.003
-  stationarySpeedThreshold: 1.5
-  stationaryPenalty: 0.002
+  movementReward: 0.003
+  reversePenalty: 0.0035
+  stationarySpeedThreshold: 3.5
+  stationaryPenalty: 0.004
   obstacleCollisionPenalty: 0.06
+  obstacleHitCooldown: 0.5
   obstacleStayPenalty: 0.005
+  maxObstacleStuckTime: 3
+  obstacleStuckPenalty: 1
   carCollisionPenalty: 0
-  damageTakenPenaltyPerHp: 0.025
-  damageDealtRewardPerHp: 0.025
-  killReward: 1.5
-  deathPenalty: 5
+  damageTakenPenaltyPerHp: 0.015
+  damageDealtRewardPerHp: 0.04
+  killReward: 2.5
+  deathPenalty: 3
   endEpisodeOnDeathInTraining: 1
   throttleChangePenalty: 0.001
   directionSwitchPenalty: 0.015
@@ -550,8 +553,8 @@ MonoBehaviour:
   uselessDriftPenalty: 0.0005
   minSteerForUsefulDrift: 0.25
   progressCheckInterval: 1
-  minimumProgressDistance: 2
-  lowProgressPenalty: 0.05
+  minimumProgressDistance: 2.5
+  lowProgressPenalty: 0.06
   debugDriving: 0
 --- !u!114 &6593201240654251327
 MonoBehaviour:
