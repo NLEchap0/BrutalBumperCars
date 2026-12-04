@@ -4,11 +4,11 @@ using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 /// <summary>
-/// HUD runtime completa e 100% procedurale:
-///  - In alto: griglia adattiva delle card salute di tutti i giocatori.
-///  - In basso a sinistra: barra salute propria ("eroe") ad alta leggibilità.
-///  - In basso a destra: plancia telemetrica F1 con G-Force Meter (vettore, scia, peak marker)
-///    e Tachimetro radiale con arco luminoso e lancetta.
+/// HUD runtime completa e 100% procedurale ad alta fedeltà:
+///  - In alto: griglia adattiva delle card scuderia/salute di tutti i giocatori.
+///  - In basso a sinistra: modulo integrità veicolo ("Hero") con barra segmentata e specular bevel.
+///  - In basso a destra: plancia telemetrica FIA/F1 con G-Force Radar vettoriale,
+///    Shift-Light LED bar e Tachimetro radiale con redline, scala numerica e lancetta con mozzo.
 /// </summary>
 [DisallowMultipleComponent]
 public class RuntimePlayersHUD : MonoBehaviour
@@ -21,22 +21,22 @@ public class RuntimePlayersHUD : MonoBehaviour
     private const float MaxUiScale = 6f;
 
     // Layout (unità canvas)
-    private const float EdgeMargin = 20f;
-    private const float TopMargin = 14f;
-    private const float BottomMargin = 20f;
-    private const float TopCardHeight = 66f;
-    private const float CardMinWidth = 185f;
-    private const float CardMaxWidth = 250f;
+    private const float EdgeMargin = 22f;
+    private const float TopMargin = 16f;
+    private const float BottomMargin = 22f;
+    private const float TopCardHeight = 62f;
+    private const float CardMinWidth = 188f;
+    private const float CardMaxWidth = 248f;
     private const float CardSpacing = 10f;
     private const float RowSpacing = 10f;
-    private const float HeroWidth = 350f;
-    private const float HeroHeight = 78f;
-    private const float TelemetryWidth = 384f;
-    private const float TelemetryHeight = 158f;
+    private const float HeroWidth = 368f;
+    private const float HeroHeight = 82f;
+    private const float TelemetryWidth = 426f;
+    private const float TelemetryHeight = 174f;
 
     // Ombre e supersampling
-    private const float ShadowBlur = 14f;
-    private const float ShadowOffsetY = 5f;
+    private const float ShadowBlur = 18f;
+    private const float ShadowOffsetY = 6f;
     private const int SpriteScale = 4;
     private const int ShadowSpriteScale = 2;
 
@@ -44,7 +44,8 @@ public class RuntimePlayersHUD : MonoBehaviour
     private const float ControllerMaxSpeedMs = 24f;
     private const float DisplayMaxKmh = 160f;
     private const float MaxDisplayedG = 3.0f;
-    private const int GTrailLength = 12;
+    private const int GTrailLength = 14;
+    private const int ShiftLedCount = 10;
 
     // Tachimetro radiale (arco 240°: da +120° in basso a sinistra a -120° in basso a destra)
     private const float SpeedoStartAngle = 120f;
@@ -55,24 +56,28 @@ public class RuntimePlayersHUD : MonoBehaviour
     private const float SpawnDuration = 0.28f;
     private const string Ellipsis = "\u2026";
 
-    // Palette
-    private static readonly Color GoldColor = new Color(1.00f, 0.82f, 0.20f, 1f);
-    private static readonly Color CyanAccent = new Color(0.14f, 0.85f, 1.00f, 1f);
-    private static readonly Color AmberAccent = new Color(1.00f, 0.68f, 0.14f, 1f);
-    private static readonly Color CrimsonAccent = new Color(1.00f, 0.24f, 0.30f, 1f);
-    private static readonly Color BodyRemote = new Color(0.070f, 0.085f, 0.125f, 0.92f);
-    private static readonly Color BodyLocal = new Color(0.095f, 0.120f, 0.175f, 0.96f);
-    private static readonly Color BodyTelemetry = new Color(0.060f, 0.075f, 0.115f, 0.95f);
-    private static readonly Color TrackColor = new Color(0.12f, 0.14f, 0.20f, 1f);
-    private static readonly Color GhostColor = new Color(1f, 1f, 1f, 0.78f);
-    private static readonly Color HitColor = new Color(0.62f, 0.09f, 0.13f, 0.97f);
-    private static readonly Color DangerColor = new Color(1f, 0.32f, 0.32f, 1f);
+    // Palette Motorsport & Vetro Fumé
+    private static readonly Color GoldColor = new Color(1.00f, 0.80f, 0.18f, 1f);
+    private static readonly Color CyanAccent = new Color(0.10f, 0.86f, 1.00f, 1f);
+    private static readonly Color EmeraldAccent = new Color(0.16f, 0.92f, 0.56f, 1f);
+    private static readonly Color AmberAccent = new Color(1.00f, 0.65f, 0.12f, 1f);
+    private static readonly Color CrimsonAccent = new Color(1.00f, 0.20f, 0.28f, 1f);
+
+    private static readonly Color BodyRemote = new Color(0.055f, 0.068f, 0.098f, 0.93f);
+    private static readonly Color BodyLocal = new Color(0.072f, 0.092f, 0.135f, 0.96f);
+    private static readonly Color BodyTelemetry = new Color(0.048f, 0.060f, 0.088f, 0.96f);
+    private static readonly Color GlassRimLight = new Color(1.00f, 1.00f, 1.00f, 0.22f);
+    private static readonly Color TrackColor = new Color(0.09f, 0.11f, 0.16f, 1f);
+    private static readonly Color GhostColor = new Color(1f, 1f, 1f, 0.82f);
+    private static readonly Color HitColor = new Color(0.65f, 0.08f, 0.12f, 0.97f);
+    private static readonly Color DangerColor = new Color(1f, 0.26f, 0.30f, 1f);
+
     private static readonly Color TextPrimary = new Color(0.97f, 0.98f, 1f, 1f);
-    private static readonly Color TextSecondary = new Color(0.78f, 0.84f, 0.94f, 1f);
-    private static readonly Color TextMuted = new Color(0.50f, 0.57f, 0.70f, 1f);
-    private static readonly Color HeartColor = new Color(1f, 0.36f, 0.42f, 1f);
-    private static readonly Color DarkText = new Color(0.07f, 0.08f, 0.11f, 1f);
-    private static readonly Color TickColor = new Color(0.04f, 0.05f, 0.08f, 0.55f);
+    private static readonly Color TextSecondary = new Color(0.80f, 0.86f, 0.95f, 1f);
+    private static readonly Color TextMuted = new Color(0.48f, 0.56f, 0.69f, 1f);
+    private static readonly Color HeartColor = new Color(1f, 0.32f, 0.40f, 1f);
+    private static readonly Color DarkText = new Color(0.05f, 0.06f, 0.09f, 1f);
+    private static readonly Color TickColor = new Color(0.03f, 0.04f, 0.06f, 0.72f);
 
     private enum PanelKind
     {
@@ -102,16 +107,20 @@ public class RuntimePlayersHUD : MonoBehaviour
         public CanvasGroup group;
         public Image border;
         public Image body;
+        public Image sideStripe;
         public Image badgeImage;
         public Text badgeText;
+        public Text statusTagText;
         public Text nameText;
         public Text hpText;
         public RectTransform heartRect;
         public Image heartImage;
         public RectTransform ghostRect;
         public RectTransform fillRect;
+        public RectTransform leadingEdgeRect;
         public Image ghostImage;
         public Image fillImage;
+        public Image leadingEdgeImage;
         public RectTransform[] ticks;
         public GameObject koObject;
 
@@ -163,6 +172,8 @@ public class RuntimePlayersHUD : MonoBehaviour
 
         // Sezione 1: G-Force F1
         public RectTransform gPlotCenter;
+        public RectTransform gVectorLineRect;
+        public Image gVectorLineImage;
         public RectTransform gDotRect;
         public Image gDotImage;
         public RectTransform gPeakDotRect;
@@ -173,7 +184,8 @@ public class RuntimePlayersHUD : MonoBehaviour
         public Text gMaxValue;
         public float gMaxRadiusPx;
 
-        // Sezione 2: Tachimetro Radiale
+        // Sezione 2: Shift Lights + Tachimetro Radiale
+        public Image[] shiftLeds;
         public Image speedArcFill;
         public RectTransform needlePivot;
         public Text speedNumberText;
@@ -208,6 +220,7 @@ public class RuntimePlayersHUD : MonoBehaviour
     private Sprite f1GRadarSprite;
     private Sprite speedoDialSprite;
     private Sprite speedoArcSprite;
+    private Sprite needleCapSprite;
 
     private Canvas rootCanvas;
     private CanvasScaler scaler;
@@ -283,6 +296,7 @@ public class RuntimePlayersHUD : MonoBehaviour
         f1GRadarSprite = null;
         speedoDialSprite = null;
         speedoArcSprite = null;
+        needleCapSprite = null;
     }
 
     private static void DestroySpriteAndTexture(Sprite sprite)
@@ -312,7 +326,6 @@ public class RuntimePlayersHUD : MonoBehaviour
             Vector3 worldAccel = (currentVel - lastFixedVelocity) / fdt;
             Transform carTr = localCar.transform;
 
-            // X = G Laterale (curva/drift), Y = G Longitudinale (accelerazione/frenata)
             float latG = Vector3.Dot(worldAccel, carTr.right) / 9.81f;
             float lonG = Vector3.Dot(worldAccel, carTr.forward) / 9.81f;
             telemetry.rawG = new Vector2(latG, lonG);
@@ -366,11 +379,12 @@ public class RuntimePlayersHUD : MonoBehaviour
 
     private static Font ResolveFont()
     {
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font font = Font.CreateDynamicFontFromOSFont(
+            new[] { "Bahnschrift", "Segoe UI Semibold", "Roboto", "Helvetica Neue", "Arial" }, 16);
+        if (font == null)
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         if (font == null)
             font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        if (font == null)
-            font = Font.CreateDynamicFontFromOSFont("Arial", 16);
         return font;
     }
 
@@ -444,14 +458,13 @@ public class RuntimePlayersHUD : MonoBehaviour
 
         LayoutTopPanels(usableWidth);
 
-        // Posizionamento inferiore: Barra Vita a sinistra, Plancia Telemetria (G-Force + Tachimetro) a destra
         float bottomGap = 16f;
         bool fitsSideBySide = usableWidth >= (HeroWidth + TelemetryWidth + bottomGap);
 
         if (heroPanel != null)
         {
             float targetHeroW = fitsSideBySide
-                ? Mathf.Min(HeroWidth, (usableWidth - bottomGap) * 0.46f)
+                ? Mathf.Min(HeroWidth, (usableWidth - bottomGap) * 0.45f)
                 : usableWidth;
 
             ResizePanel(heroPanel, targetHeroW);
@@ -551,7 +564,7 @@ public class RuntimePlayersHUD : MonoBehaviour
 
     private void ApplyPixelMetrics(HudPanel p)
     {
-        float borderWidth = SnapUnits(p.isLocal ? 2f : 1.5f);
+        float borderWidth = SnapUnits(p.isLocal ? 1.8f : 1.4f);
         if (Mathf.Abs(borderWidth - p.appliedBorderWidth) > 0.001f)
         {
             p.appliedBorderWidth = borderWidth;
@@ -712,9 +725,9 @@ public class RuntimePlayersHUD : MonoBehaviour
     {
         string n = car.DisplayName;
         if (string.IsNullOrWhiteSpace(n))
-            return "PLAYER " + car.PlayerNumber;
+            return "PILOTA " + car.PlayerNumber;
 
-        return n.Trim().Replace('\n', ' ').Replace('\r', ' ');
+        return n.Trim().Replace('\n', ' ').Replace('\r', ' ').ToUpperInvariant();
     }
 
     private void ApplyIdentity(HudPanel p)
@@ -727,14 +740,19 @@ public class RuntimePlayersHUD : MonoBehaviour
         p.playerColor = col;
         p.sortNumber = car.PlayerNumber;
         p.fullName = ResolveName(car);
-        p.borderColor = p.isLocal ? GoldColor : new Color(col.r, col.g, col.b, 0.55f);
+        p.borderColor = p.isLocal
+            ? new Color(GoldColor.r, GoldColor.g, GoldColor.b, 0.85f)
+            : new Color(col.r, col.g, col.b, 0.42f);
         p.bodyColor = p.isHero ? BodyTelemetry : (p.isLocal ? BodyLocal : BodyRemote);
+
+        if (p.sideStripe != null)
+            p.sideStripe.color = col;
 
         if (!p.isHero)
         {
             p.badgeImage.color = col;
             p.badgeText.color = ContrastText(col);
-            p.badgeText.text = "P" + car.PlayerNumber;
+            p.badgeText.text = "#" + car.PlayerNumber;
         }
 
         FitName(p);
@@ -761,7 +779,7 @@ public class RuntimePlayersHUD : MonoBehaviour
         }
         else if (ratio < p.targetRatio - 0.0001f)
         {
-            p.ghostHold = p.isHero ? 0.28f : 0.25f;
+            p.ghostHold = p.isHero ? 0.30f : 0.25f;
             p.flashDuration = p.isHero ? 0.26f : 0.24f;
             p.flashTimer = p.flashDuration;
             p.shakeDuration = p.isHero ? 0.22f : 0.20f;
@@ -780,6 +798,25 @@ public class RuntimePlayersHUD : MonoBehaviour
         if (p.koObject.activeSelf != dead)
             p.koObject.SetActive(dead);
 
+        if (p.isHero && p.statusTagText != null)
+        {
+            if (dead)
+            {
+                p.statusTagText.text = "CHASSIS KO";
+                p.statusTagText.color = DangerColor;
+            }
+            else if (p.lowHealth)
+            {
+                p.statusTagText.text = "CRITICAL";
+                p.statusTagText.color = DangerColor;
+            }
+            else
+            {
+                p.statusTagText.text = "INTEGRITY";
+                p.statusTagText.color = TextMuted;
+            }
+        }
+
         if (p.hpText == null)
             return;
 
@@ -790,7 +827,7 @@ public class RuntimePlayersHUD : MonoBehaviour
             p.lastHp = cur;
             p.lastMaxHp = mx;
             p.hpText.text = p.isHero
-                ? cur + "<size=13><color=#8F9BB2> / " + mx + "</color></size>"
+                ? cur + "<size=13><color=#7A88A1> / " + mx + "</color></size>"
                 : cur.ToString();
             LayoutHeart(p);
         }
@@ -807,11 +844,11 @@ public class RuntimePlayersHUD : MonoBehaviour
 
         float textWidth = Mathf.Ceil(p.hpText.preferredWidth);
         Vector2 pos = p.heartRect.anchoredPosition;
-        pos.x = -(p.pad + textWidth + p.heartGap);
+        pos.x = -(p.pad + textWidth + p.heartGap + 2f);
         p.heartRect.anchoredPosition = pos;
     }
 
-    // ───────────────────────── Tick Animazioni & Telemetria F1 ─────────────────────────
+    // ───────────────────────── Tick Animazioni & Telemetria FIA/F1 ─────────────────────────
 
     private void TickPanel(HudPanel p, float dt)
     {
@@ -820,7 +857,7 @@ public class RuntimePlayersHUD : MonoBehaviour
             p.spawnT = Mathf.Min(1f, p.spawnT + dt / SpawnDuration);
             float eased = 1f - Mathf.Pow(1f - p.spawnT, 3f);
             p.group.alpha = eased;
-            float s = Mathf.Lerp(0.92f, 1f, eased);
+            float s = Mathf.Lerp(0.93f, 1f, eased);
             p.root.localScale = new Vector3(s, s, 1f);
         }
 
@@ -862,12 +899,13 @@ public class RuntimePlayersHUD : MonoBehaviour
         }
 
         SetColorIfChanged(p.body, flash > 0f ? Color.Lerp(p.bodyColor, HitColor, flash) : p.bodyColor);
-        SetColorIfChanged(p.fillImage, Color.Lerp(p.playerColor, Color.white, flash * 0.55f));
+        Color activeFill = p.lowHealth ? Color.Lerp(p.playerColor, DangerColor, 0.45f) : p.playerColor;
+        SetColorIfChanged(p.fillImage, Color.Lerp(activeFill, Color.white, flash * 0.60f));
 
         Color border = p.borderColor;
         if (p.lowHealth)
         {
-            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f);
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f);
             border = Color.Lerp(p.borderColor, DangerColor, 0.35f + 0.65f * pulse);
         }
 
@@ -896,11 +934,11 @@ public class RuntimePlayersHUD : MonoBehaviour
             td.spawnT = Mathf.Min(1f, td.spawnT + dt / SpawnDuration);
             float eased = 1f - Mathf.Pow(1f - td.spawnT, 3f);
             td.group.alpha = eased;
-            float s = Mathf.Lerp(0.92f, 1f, eased);
+            float s = Mathf.Lerp(0.93f, 1f, eased);
             td.root.localScale = new Vector3(s, s, 1f);
         }
 
-        // ── 1. Tachimetro Radiale + Digitale ──
+        // ── 1. Tachimetro Radiale + Shift Lights ──
         float speedMs = 0f;
         float forwardDot = 0f;
         bool isDrifting = false;
@@ -923,55 +961,68 @@ public class RuntimePlayersHUD : MonoBehaviour
         {
             td.lastDisplayedKmh = displayKmh;
             td.speedNumberText.text = displayKmh.ToString();
-            td.speedNumberText.color = td.smoothedSpeedNorm > 0.85f ? AmberAccent : TextPrimary;
+            td.speedNumberText.color = td.smoothedSpeedNorm > 0.85f ? CrimsonAccent : TextPrimary;
         }
 
         // Arco luminoso e rotazione lancetta
         float fillFrac = (SpeedoSweepAngle / 360f) * td.smoothedSpeedNorm;
         td.speedArcFill.fillAmount = fillFrac;
 
-        Color gaugeColor = td.smoothedSpeedNorm < 0.60f
+        Color gaugeColor = td.smoothedSpeedNorm < 0.58f
             ? CyanAccent
-            : (td.smoothedSpeedNorm < 0.85f ? AmberAccent : CrimsonAccent);
+            : (td.smoothedSpeedNorm < 0.82f ? AmberAccent : CrimsonAccent);
         SetColorIfChanged(td.speedArcFill, gaugeColor);
 
         float needleAngle = SpeedoStartAngle - (SpeedoSweepAngle * td.smoothedSpeedNorm);
         td.needlePivot.localRotation = Quaternion.Euler(0f, 0f, needleAngle);
 
+        // Shift-Light LED sequenziali (stile volante F1)
+        bool limiterBlink = td.smoothedSpeedNorm > 0.94f && Mathf.Sin(Time.unscaledTime * 28f) > 0f;
+        for (int i = 0; i < td.shiftLeds.Length; i++)
+        {
+            float threshold = (i + 1) / (float)ShiftLedCount * 0.92f;
+            bool lit = td.smoothedSpeedNorm >= threshold;
+
+            Color ledOff = new Color(0.14f, 0.17f, 0.24f, 0.65f);
+            Color ledOn = i < 4 ? EmeraldAccent : (i < 7 ? AmberAccent : CrimsonAccent);
+            if (limiterBlink)
+                ledOn = CyanAccent;
+
+            SetColorIfChanged(td.shiftLeds[i], lit ? ledOn : ledOff);
+        }
+
         // Stato marcia & Drift
         if (forwardDot < -0.5f)
         {
-            td.gearBadgeText.text = "RETRO";
+            td.gearBadgeText.text = "R";
             td.gearBadgeText.color = CrimsonAccent;
         }
         else if (speedMs < 0.35f)
         {
-            td.gearBadgeText.text = "STOP";
+            td.gearBadgeText.text = "N";
             td.gearBadgeText.color = TextMuted;
         }
         else
         {
-            td.gearBadgeText.text = "DRIVE";
+            int simulatedGear = Mathf.Clamp(1 + Mathf.FloorToInt(td.smoothedSpeedNorm * 3.99f), 1, 4);
+            td.gearBadgeText.text = "D" + simulatedGear;
             td.gearBadgeText.color = CyanAccent;
         }
 
         if (td.driftChip.activeSelf != isDrifting)
             td.driftChip.SetActive(isDrifting);
 
-        // ── 2. G-Force Meter stile Telemetria F1 ──
-        // Filtro passa-basso rapido per eliminare micro-vibrazioni del terreno ma cogliere curve e impatti
+        // ── 2. G-Force Meter stile Telemetria FIA ──
         td.smoothedG = Vector2.Lerp(td.smoothedG, td.rawG, 1f - Mathf.Exp(-14f * dt));
 
-        // La forza G sentita dal pilota è opposta al vettore accelerazione (inerzia)
         Vector2 inertialG = -td.smoothedG;
         float gMag = inertialG.magnitude;
 
-        // Aggiornamento Ghost Peak Marker (picco massimo persistente)
         if (gMag >= td.peakMagnitudeG)
         {
             td.peakMagnitudeG = gMag;
             td.peakVectorG = inertialG;
-            td.peakHoldTimer = 2.5f;
+            td.peakHoldTimer = 2.6f;
         }
         else if (td.peakHoldTimer > 0f)
         {
@@ -993,16 +1044,27 @@ public class RuntimePlayersHUD : MonoBehaviour
             : (gMag > 1.3f ? AmberAccent : CyanAccent);
         SetColorIfChanged(td.gDotImage, activeGColor);
 
-        // Posizionamento Peak Marker
+        // Linea vettoriale dal centro al punto G attivo
+        float distPx = activeDotPos.magnitude;
+        td.gVectorLineRect.gameObject.SetActive(distPx > 2f);
+        if (distPx > 2f)
+        {
+            td.gVectorLineRect.sizeDelta = new Vector2(distPx, 2.2f);
+            float angleDeg = Mathf.Atan2(activeDotPos.y, activeDotPos.x) * Mathf.Rad2Deg;
+            td.gVectorLineRect.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
+            SetColorIfChanged(td.gVectorLineImage, new Color(activeGColor.r, activeGColor.g, activeGColor.b, 0.72f));
+        }
+
+        // Peak Marker
         Vector2 clampedPeakG = td.peakMagnitudeG > MaxDisplayedG
             ? td.peakVectorG.normalized * MaxDisplayedG
             : td.peakVectorG;
         td.gPeakDotRect.anchoredPosition = (clampedPeakG / MaxDisplayedG) * td.gMaxRadiusPx;
         td.gPeakDotRect.gameObject.SetActive(td.peakMagnitudeG > 0.25f);
 
-        // Campionamento scia storica (ogni 20ms)
+        // Scia storica
         td.trailTimer += dt;
-        if (td.trailTimer >= 0.02f)
+        if (td.trailTimer >= 0.018f)
         {
             td.trailTimer = 0f;
             for (int i = td.trailPositions.Length - 1; i > 0; i--)
@@ -1013,10 +1075,9 @@ public class RuntimePlayersHUD : MonoBehaviour
         for (int i = 0; i < td.gTrailDots.Length; i++)
             td.gTrailDots[i].anchoredPosition = td.trailPositions[i];
 
-        // Valori numerici LAT / LON / MAX
-        td.gLatValue.text = $"LAT <color=#F7FAFF>{Mathf.Abs(td.smoothedG.x):0.0}G</color>";
-        td.gLonValue.text = $"LON <color=#F7FAFF>{Mathf.Abs(td.smoothedG.y):0.0}G</color>";
-        td.gMaxValue.text = $"MAX <color=#FFAE24>{Mathf.Min(td.peakMagnitudeG, 9.9f):0.0}G</color>";
+        td.gLatValue.text = $"LAT  <color=#F7FAFF>{Mathf.Abs(td.smoothedG.x):0.0}G</color>";
+        td.gLonValue.text = $"LON  <color=#F7FAFF>{Mathf.Abs(td.smoothedG.y):0.0}G</color>";
+        td.gMaxValue.text = $"PEAK <color=#FFA61F>{Mathf.Min(td.peakMagnitudeG, 9.9f):0.0}G</color>";
     }
 
     private static void SetColorIfChanged(Graphic graphic, Color color)
@@ -1031,6 +1092,13 @@ public class RuntimePlayersHUD : MonoBehaviour
         float ghostWidth = BarWidth(Mathf.Max(p.ghostRatio, p.displayedRatio), p.trackWidth, p.barHeight);
         ApplyBarWidth(p.fillRect, fillWidth, ref p.appliedFillW);
         ApplyBarWidth(p.ghostRect, ghostWidth, ref p.appliedGhostW);
+
+        if (p.leadingEdgeRect != null)
+        {
+            bool showEdge = fillWidth > 6f && p.displayedRatio < 0.995f;
+            if (p.leadingEdgeRect.gameObject.activeSelf != showEdge)
+                p.leadingEdgeRect.gameObject.SetActive(showEdge);
+        }
     }
 
     private static float BarWidth(float ratio, float trackWidth, float minWidth)
@@ -1069,20 +1137,20 @@ public class RuntimePlayersHUD : MonoBehaviour
             isLocal = local,
             serial = ++panelSerial,
             height = hero ? HeroHeight : TopCardHeight,
-            radius = hero ? 18f : 16f,
-            pad = hero ? 16f : 12f,
-            barHeight = hero ? 15f : 12f,
-            heartSize = hero ? 15f : 13f,
+            radius = hero ? 16f : 13f,
+            pad = hero ? 16f : 11f,
+            barHeight = hero ? 14f : 10f,
+            heartSize = hero ? 14f : 12f,
             bodyColor = hero ? BodyTelemetry : (local ? BodyLocal : BodyRemote)
         };
 
-        float rowHeight = hero ? 24f : 22f;
-        float topPad = hero ? 12f : 12f;
-        float barBottom = hero ? 14f : 12f;
-        float badgeSize = 36f;
-        float leftColumn = hero ? 42f : badgeSize;
-        float hpBlockWidth = hero ? 118f : 34f;
-        float rightReserve = hero ? 136f : (local ? 40f : 52f);
+        float rowHeight = hero ? 24f : 21f;
+        float topPad = hero ? 12f : 10f;
+        float barBottom = hero ? 14f : 11f;
+        float badgeSize = 34f;
+        float leftColumn = hero ? 44f : badgeSize;
+        float hpBlockWidth = hero ? 124f : 36f;
+        float rightReserve = hero ? 142f : (local ? 42f : 54f);
 
         p.nameLeft = p.pad + leftColumn + 10f;
         p.barLeft = hero ? p.pad : p.nameLeft;
@@ -1112,34 +1180,58 @@ public class RuntimePlayersHUD : MonoBehaviour
         p.surface = NewRect("Surface", p.root);
         SetInsets(p.surface, 0f, 0f, 0f, 0f);
 
+        // Ombra morbida multilivello
         RectTransform shadowRect = NewRect("Shadow", p.surface);
-        AddSliced(shadowRect.gameObject, GetShadowSprite(p.radius, ShadowBlur), new Color(0f, 0f, 0f, hero ? 0.55f : 0.45f));
+        AddSliced(shadowRect.gameObject, GetShadowSprite(p.radius, ShadowBlur), new Color(0f, 0f, 0f, hero ? 0.62f : 0.48f));
         SetInsets(shadowRect,
             -ShadowBlur,
             -(ShadowBlur + ShadowOffsetY),
             -ShadowBlur,
             -(ShadowBlur - ShadowOffsetY));
 
+        // Bordo esterno
         RectTransform borderRect = NewRect("Border", p.surface);
         p.border = AddSliced(borderRect.gameObject, GetRoundedSprite(p.radius), Color.white);
         SetInsets(borderRect, 0f, 0f, 0f, 0f);
 
+        // Corpo scuro con sfumatura verticale
         p.bodyRect = NewRect("Body", p.surface);
-        p.body = AddSliced(p.bodyRect.gameObject, GetRoundedSprite(p.radius - 2f), Color.white);
-        p.bodyRect.gameObject.AddComponent<HudGradient>().SetColors(Color.white, new Color(0.80f, 0.80f, 0.85f, 1f));
-        SetInsets(p.bodyRect, 2f, 2f, 2f, 2f);
+        p.body = AddSliced(p.bodyRect.gameObject, GetRoundedSprite(p.radius - 1.5f), Color.white);
+        p.bodyRect.gameObject.AddComponent<HudGradient>().SetColors(Color.white, new Color(0.74f, 0.77f, 0.84f, 1f));
+        SetInsets(p.bodyRect, 1.5f, 1.5f, 1.5f, 1.5f);
+
+        // Riflesso speculare superiore (effetto vetro/carbonio)
+        AddTopSpecularRim(p.bodyRect, p.radius - 2f);
 
         RectTransform content = NewRect("Content", p.surface);
         SetInsets(content, 0f, 0f, 0f, 0f);
 
         if (hero)
         {
+            // Barra accento verticale stile scuderia sul lato sinistro
+            RectTransform stripe = NewRect("TeamStripe", content);
+            stripe.anchorMin = new Vector2(0f, 0f);
+            stripe.anchorMax = new Vector2(0f, 1f);
+            stripe.pivot = new Vector2(0f, 0.5f);
+            stripe.offsetMin = new Vector2(3f, 12f);
+            stripe.offsetMax = new Vector2(7f, -12f);
+            p.sideStripe = AddSliced(stripe.gameObject, GetRoundedSprite(2f), GoldColor);
+
             RectTransform pill = NewRect("YouBadge", content);
-            AnchorTopLeftCentered(pill, p.pad, topPad + rowHeight * 0.5f, 40f, 22f);
-            p.badgeImage = AddSliced(pill.gameObject, GetRoundedSprite(11f), GoldColor);
-            p.badgeText = MakeText("YouText", pill, 12, FontStyle.Bold, DarkText, TextAnchor.MiddleCenter);
+            AnchorTopLeftCentered(pill, p.pad, topPad + rowHeight * 0.5f, 40f, 20f);
+            p.badgeImage = AddSliced(pill.gameObject, GetRoundedSprite(6f), GoldColor);
+            p.badgeText = MakeText("YouText", pill, 11, FontStyle.Bold, DarkText, TextAnchor.MiddleCenter);
             SetInsets(p.badgeText.rectTransform, 0f, 0f, 0f, 0f);
-            p.badgeText.text = "TU";
+            p.badgeText.text = "PILOT";
+
+            // Sotto-etichetta tecnica (INTEGRITY / CRITICAL)
+            p.statusTagText = MakeText("StatusTag", content, 9, FontStyle.Bold, TextMuted, TextAnchor.MiddleLeft);
+            p.statusTagText.rectTransform.anchorMin = new Vector2(0f, 0f);
+            p.statusTagText.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            p.statusTagText.rectTransform.pivot = new Vector2(0f, 0f);
+            p.statusTagText.rectTransform.offsetMin = new Vector2(p.pad, barBottom + p.barHeight + 4f);
+            p.statusTagText.rectTransform.offsetMax = new Vector2(0f, barBottom + p.barHeight + 16f);
+            p.statusTagText.text = "INTEGRITY";
         }
         else
         {
@@ -1149,27 +1241,28 @@ public class RuntimePlayersHUD : MonoBehaviour
             badge.pivot = new Vector2(0f, 0.5f);
             badge.anchoredPosition = new Vector2(p.pad, 0f);
             badge.sizeDelta = new Vector2(badgeSize, badgeSize);
-            p.badgeImage = AddSliced(badge.gameObject, GetRoundedSprite(badgeSize * 0.5f), Color.white);
-            p.badgeText = MakeText("NumText", badge, 14, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            p.badgeImage = AddSliced(badge.gameObject, GetRoundedSprite(9f), Color.white);
+            p.badgeImage.gameObject.AddComponent<HudGradient>().SetColors(Color.white, new Color(0.80f, 0.80f, 0.85f, 1f));
+            p.badgeText = MakeText("NumText", badge, 13, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
             SetInsets(p.badgeText.rectTransform, 0f, 0f, 0f, 0f);
 
             if (local)
             {
                 RectTransform tag = NewRect("YouBadge", content);
-                AnchorTopRightCentered(tag, p.pad, topPad + rowHeight * 0.5f, 36f, 20f);
-                AddSliced(tag.gameObject, GetRoundedSprite(10f), GoldColor);
-                Text tagText = MakeText("YouText", tag, 12, FontStyle.Bold, DarkText, TextAnchor.MiddleCenter);
+                AnchorTopRightCentered(tag, p.pad, topPad + rowHeight * 0.5f, 34f, 18f);
+                AddSliced(tag.gameObject, GetRoundedSprite(5f), GoldColor);
+                Text tagText = MakeText("YouText", tag, 10, FontStyle.Bold, DarkText, TextAnchor.MiddleCenter);
                 SetInsets(tagText.rectTransform, 0f, 0f, 0f, 0f);
                 tagText.text = "TU";
             }
         }
 
-        p.nameText = MakeText("PlayerLabel", content, hero ? 16 : 15, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+        p.nameText = MakeText("PlayerLabel", content, hero ? 15 : 14, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
         AnchorTopStretch(p.nameText.rectTransform, p.nameLeft, p.nameRightInset, topPad, rowHeight);
 
         if (!local || hero)
         {
-            p.hpText = MakeText("HpLabel", content, hero ? 19 : 14, FontStyle.Bold, hero ? TextPrimary : TextSecondary, TextAnchor.MiddleRight);
+            p.hpText = MakeText("HpLabel", content, hero ? 18 : 13, FontStyle.Bold, hero ? TextPrimary : TextSecondary, TextAnchor.MiddleRight);
             p.hpText.supportRichText = hero;
             RectTransform hpRect = p.hpText.rectTransform;
             hpRect.anchorMin = new Vector2(1f, 1f);
@@ -1187,61 +1280,75 @@ public class RuntimePlayersHUD : MonoBehaviour
             p.heartImage = AddSimple(p.heartRect.gameObject, GetHeartSprite(), HeartColor);
         }
 
+        // Binario barra salute con cornice interna
         RectTransform track = NewRect("HealthTrack", content);
         track.anchorMin = new Vector2(0f, 0f);
         track.anchorMax = new Vector2(1f, 0f);
         track.pivot = new Vector2(0.5f, 0f);
         track.offsetMin = new Vector2(p.barLeft, barBottom);
         track.offsetMax = new Vector2(-p.pad, barBottom + p.barHeight);
-        AddSliced(track.gameObject, GetRoundedSprite(p.barHeight * 0.5f), TrackColor);
+        AddSliced(track.gameObject, GetRoundedSprite(p.barHeight * 0.42f), TrackColor);
 
         p.ghostRect = CreateBarLayer("GhostBar", track, p.barHeight, GhostColor, out p.ghostImage);
         p.fillRect = CreateBarLayer("MainBar", track, p.barHeight, Color.white, out p.fillImage);
-        p.fillImage.gameObject.AddComponent<HudGradient>().SetColors(Color.white, new Color(0.72f, 0.72f, 0.78f, 1f));
+        p.fillImage.gameObject.AddComponent<HudGradient>().SetColors(Color.white, new Color(0.68f, 0.70f, 0.76f, 1f));
 
-        float glossHeight = Mathf.Round(p.barHeight * 0.36f);
-        float glossInset = p.barHeight * 0.45f;
+        // Bagliore lucido superiore sulla barra
+        float glossHeight = Mathf.Max(2f, Mathf.Round(p.barHeight * 0.34f));
+        float glossInset = p.barHeight * 0.35f;
         RectTransform gloss = NewRect("Gloss", p.fillRect);
         gloss.anchorMin = new Vector2(0f, 1f);
         gloss.anchorMax = new Vector2(1f, 1f);
         gloss.pivot = new Vector2(0.5f, 1f);
-        gloss.offsetMin = new Vector2(glossInset, -(1.5f + glossHeight));
-        gloss.offsetMax = new Vector2(-glossInset, -1.5f);
-        AddSliced(gloss.gameObject, GetRoundedSprite(glossHeight * 0.5f), new Color(1f, 1f, 1f, 0.30f));
+        gloss.offsetMin = new Vector2(glossInset, -(1.2f + glossHeight));
+        gloss.offsetMax = new Vector2(-glossInset, -1.2f);
+        AddSliced(gloss.gameObject, GetRoundedSprite(glossHeight * 0.5f), new Color(1f, 1f, 1f, 0.34f));
 
-        p.ticks = new RectTransform[3];
-        for (int i = 0; i < p.ticks.Length; i++)
+        // Fronte luminoso (leading edge glow)
+        p.leadingEdgeRect = NewRect("LeadingEdge", p.fillRect);
+        p.leadingEdgeRect.anchorMin = new Vector2(1f, 0f);
+        p.leadingEdgeRect.anchorMax = new Vector2(1f, 1f);
+        p.leadingEdgeRect.pivot = new Vector2(1f, 0.5f);
+        p.leadingEdgeRect.anchoredPosition = new Vector2(-1f, 0f);
+        p.leadingEdgeRect.sizeDelta = new Vector2(3f, -2f);
+        p.leadingEdgeImage = AddSimple(p.leadingEdgeRect.gameObject, null, new Color(1f, 1f, 1f, 0.85f));
+
+        // Tacche di segmentazione (7 tacche per Hero, 3 per card superiori)
+        int tickCount = hero ? 7 : 3;
+        p.ticks = new RectTransform[tickCount];
+        for (int i = 0; i < tickCount; i++)
         {
-            float nx = (i + 1) * 0.25f;
+            float nx = (i + 1) / (float)(tickCount + 1);
             RectTransform tick = NewRect("Tick_" + (i + 1), track);
             tick.anchorMin = new Vector2(nx, 0f);
             tick.anchorMax = new Vector2(nx, 1f);
             tick.pivot = new Vector2(0.5f, 0.5f);
             tick.anchoredPosition = Vector2.zero;
-            tick.sizeDelta = new Vector2(2f, 0f);
+            tick.sizeDelta = new Vector2(1.5f, 0f);
             AddSimple(tick.gameObject, null, TickColor);
             p.ticks[i] = tick;
         }
 
+        // Overlay Eliminato
         p.koRect = NewRect("KO_Overlay", content);
-        SetInsets(p.koRect, 2f, 2f, 2f, 2f);
-        AddSliced(p.koRect.gameObject, GetRoundedSprite(p.radius - 2f),
-            hero ? new Color(0.55f, 0.06f, 0.10f, 0.93f) : new Color(0.45f, 0.05f, 0.09f, 0.88f));
+        SetInsets(p.koRect, 1.5f, 1.5f, 1.5f, 1.5f);
+        AddSliced(p.koRect.gameObject, GetRoundedSprite(p.radius - 1.5f),
+            hero ? new Color(0.50f, 0.05f, 0.09f, 0.94f) : new Color(0.42f, 0.04f, 0.08f, 0.90f));
         p.koObject = p.koRect.gameObject;
 
         if (hero)
         {
-            Text title = MakeText("KOTitle", p.koRect, 17, FontStyle.Bold, Color.white, TextAnchor.LowerCenter);
+            Text title = MakeText("KOTitle", p.koRect, 16, FontStyle.Bold, Color.white, TextAnchor.LowerCenter);
             SetBox(title.rectTransform, new Vector2(0f, 0.5f), Vector2.one);
-            title.text = "SEI STATO ELIMINATO";
+            title.text = "VEICOLO ELIMINATO";
 
-            Text sub = MakeText("KOSubtitle", p.koRect, 12, FontStyle.Normal, new Color(1f, 0.86f, 0.86f, 0.95f), TextAnchor.UpperCenter);
+            Text sub = MakeText("KOSubtitle", p.koRect, 11, FontStyle.Normal, new Color(1f, 0.85f, 0.85f, 0.95f), TextAnchor.UpperCenter);
             SetBox(sub.rectTransform, Vector2.zero, new Vector2(1f, 0.5f));
-            sub.text = "Respawn in corso" + Ellipsis;
+            sub.text = "Ripristino telemetria e respawn" + Ellipsis;
         }
         else
         {
-            Text ko = MakeText("KOText", p.koRect, 15, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            Text ko = MakeText("KOText", p.koRect, 14, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
             SetInsets(ko.rectTransform, 0f, 0f, 0f, 0f);
             ko.text = "ELIMINATO";
         }
@@ -1253,13 +1360,13 @@ public class RuntimePlayersHUD : MonoBehaviour
 
     private TelemetryDashboard BuildTelemetryDashboard(Transform parent)
     {
-        const float radius = 20f;
-        const float radarDiameter = 104f;
-        const float speedoDiameter = 128f;
+        const float radius = 18f;
+        const float radarDiameter = 112f;
+        const float speedoDiameter = 132f;
 
         TelemetryDashboard td = new TelemetryDashboard
         {
-            gMaxRadiusPx = (radarDiameter * 0.5f) - 8f
+            gMaxRadiusPx = (radarDiameter * 0.5f) - 10f
         };
 
         td.root = NewRect("F1TelemetryDashboard", parent);
@@ -1275,35 +1382,36 @@ public class RuntimePlayersHUD : MonoBehaviour
         td.root.gameObject.AddComponent<Canvas>();
 
         RectTransform shadowRect = NewRect("Shadow", td.root);
-        AddSliced(shadowRect.gameObject, GetShadowSprite(radius, ShadowBlur), new Color(0f, 0f, 0f, 0.58f));
+        AddSliced(shadowRect.gameObject, GetShadowSprite(radius, ShadowBlur), new Color(0f, 0f, 0f, 0.64f));
         SetInsets(shadowRect, -ShadowBlur, -(ShadowBlur + ShadowOffsetY), -ShadowBlur, -(ShadowBlur - ShadowOffsetY));
 
         RectTransform borderRect = NewRect("Border", td.root);
-        td.border = AddSliced(borderRect.gameObject, GetRoundedSprite(radius), new Color(CyanAccent.r, CyanAccent.g, CyanAccent.b, 0.42f));
+        td.border = AddSliced(borderRect.gameObject, GetRoundedSprite(radius), new Color(CyanAccent.r, CyanAccent.g, CyanAccent.b, 0.36f));
         SetInsets(borderRect, 0f, 0f, 0f, 0f);
 
         td.bodyRect = NewRect("Body", td.root);
-        td.body = AddSliced(td.bodyRect.gameObject, GetRoundedSprite(radius - 2f), BodyTelemetry);
-        td.bodyRect.gameObject.AddComponent<HudGradient>().SetColors(Color.white, new Color(0.76f, 0.78f, 0.85f, 1f));
+        td.body = AddSliced(td.bodyRect.gameObject, GetRoundedSprite(radius - 1.5f), BodyTelemetry);
+        td.bodyRect.gameObject.AddComponent<HudGradient>().SetColors(Color.white, new Color(0.72f, 0.75f, 0.82f, 1f));
         SetInsets(td.bodyRect, 1.5f, 1.5f, 1.5f, 1.5f);
+
+        AddTopSpecularRim(td.bodyRect, radius - 2f);
 
         RectTransform content = NewRect("Content", td.root);
         SetInsets(content, 16f, 12f, 16f, 12f);
 
         // ══════════════════════════════════════════════════════════════════════
-        // SINISTRA: G-FORCE METER STILE TELEMETRIA F1
+        // SINISTRA: G-FORCE METER STILE TELEMETRIA FIA / F1
         // ══════════════════════════════════════════════════════════════════════
         RectTransform gSection = NewRect("F1_GForceSection", content);
         gSection.anchorMin = new Vector2(0f, 0f);
         gSection.anchorMax = new Vector2(0f, 1f);
         gSection.pivot = new Vector2(0f, 0.5f);
         gSection.anchoredPosition = Vector2.zero;
-        gSection.sizeDelta = new Vector2(196f, 0f);
+        gSection.sizeDelta = new Vector2(214f, 0f);
 
-        // Titolo sezione
         Text gTitle = MakeText("GTitle", gSection, 10, FontStyle.Bold, GoldColor, TextAnchor.UpperLeft);
         AnchorTopStretch(gTitle.rectTransform, 2f, 0f, 0f, 14f);
-        gTitle.text = "G-FORCE TELEMETRY";
+        gTitle.text = "FIA G-FORCE TELEMETRY";
 
         // Radar circolare F1
         RectTransform radarRect = NewRect("F1Radar", gSection);
@@ -1314,12 +1422,12 @@ public class RuntimePlayersHUD : MonoBehaviour
         radarRect.sizeDelta = new Vector2(radarDiameter, radarDiameter);
         AddSimple(radarRect.gameObject, GetF1GRadarSprite(), Color.white);
 
-        // Etichette cardinali sul radar (ACC / BRK / 1G / 3G)
+        // Etichette cardinali sul radar
         Text accLabel = MakeText("LblAcc", radarRect, 8, FontStyle.Bold, TextMuted, TextAnchor.UpperCenter);
         accLabel.rectTransform.anchorMin = new Vector2(0.5f, 1f);
         accLabel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
         accLabel.rectTransform.pivot = new Vector2(0.5f, 1f);
-        accLabel.rectTransform.anchoredPosition = new Vector2(0f, -3f);
+        accLabel.rectTransform.anchoredPosition = new Vector2(0f, -4f);
         accLabel.rectTransform.sizeDelta = new Vector2(36f, 12f);
         accLabel.text = "ACC";
 
@@ -1327,11 +1435,11 @@ public class RuntimePlayersHUD : MonoBehaviour
         brkLabel.rectTransform.anchorMin = new Vector2(0.5f, 0f);
         brkLabel.rectTransform.anchorMax = new Vector2(0.5f, 0f);
         brkLabel.rectTransform.pivot = new Vector2(0.5f, 0f);
-        brkLabel.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+        brkLabel.rectTransform.anchoredPosition = new Vector2(0f, 4f);
         brkLabel.rectTransform.sizeDelta = new Vector2(36f, 12f);
         brkLabel.text = "BRK";
 
-        Text ring1Tag = MakeText("Ring1Tag", radarRect, 8, FontStyle.Bold, new Color(0.55f, 0.65f, 0.80f, 0.75f), TextAnchor.MiddleLeft);
+        Text ring1Tag = MakeText("Ring1Tag", radarRect, 8, FontStyle.Bold, new Color(0.55f, 0.65f, 0.80f, 0.80f), TextAnchor.MiddleLeft);
         ring1Tag.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
         ring1Tag.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         ring1Tag.rectTransform.pivot = new Vector2(0f, 0.5f);
@@ -1339,32 +1447,50 @@ public class RuntimePlayersHUD : MonoBehaviour
         ring1Tag.rectTransform.sizeDelta = new Vector2(24f, 12f);
         ring1Tag.text = "1G";
 
-        // Punto origine movimento vettore G
+        Text ring2Tag = MakeText("Ring2Tag", radarRect, 8, FontStyle.Bold, new Color(0.55f, 0.65f, 0.80f, 0.65f), TextAnchor.MiddleLeft);
+        ring2Tag.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+        ring2Tag.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        ring2Tag.rectTransform.pivot = new Vector2(0f, 0.5f);
+        ring2Tag.rectTransform.anchoredPosition = new Vector2(td.gMaxRadiusPx * 0.67f + 2f, 6f);
+        ring2Tag.rectTransform.sizeDelta = new Vector2(24f, 12f);
+        ring2Tag.text = "2G";
+
+        // Origine vettore G
         td.gPlotCenter = NewRect("GPlotCenter", radarRect);
         td.gPlotCenter.anchorMin = new Vector2(0.5f, 0.5f);
         td.gPlotCenter.anchorMax = new Vector2(0.5f, 0.5f);
         td.gPlotCenter.pivot = new Vector2(0.5f, 0.5f);
         td.gPlotCenter.sizeDelta = Vector2.zero;
 
+        // Linea vettoriale dal centro al pallino attivo
+        td.gVectorLineRect = NewRect("GVectorLine", td.gPlotCenter);
+        td.gVectorLineRect.anchorMin = new Vector2(0.5f, 0.5f);
+        td.gVectorLineRect.anchorMax = new Vector2(0.5f, 0.5f);
+        td.gVectorLineRect.pivot = new Vector2(0f, 0.5f);
+        td.gVectorLineRect.anchoredPosition = Vector2.zero;
+        td.gVectorLineRect.sizeDelta = new Vector2(10f, 2.2f);
+        td.gVectorLineImage = AddSimple(td.gVectorLineRect.gameObject, null, CyanAccent);
+        td.gVectorLineRect.gameObject.SetActive(false);
+
         // Scia storica
         td.gTrailDots = new RectTransform[GTrailLength];
         for (int i = GTrailLength - 1; i >= 0; i--)
         {
             float fade = 1f - ((float)(i + 1) / (GTrailLength + 1));
-            float size = Mathf.Lerp(3f, 7f, fade);
+            float size = Mathf.Lerp(2.5f, 6.5f, fade);
             RectTransform trDot = NewRect("GTrail_" + i, td.gPlotCenter);
             trDot.sizeDelta = new Vector2(size, size);
-            AddSliced(trDot.gameObject, GetRoundedSprite(size * 0.5f), new Color(CyanAccent.r, CyanAccent.g, CyanAccent.b, fade * 0.42f));
+            AddSliced(trDot.gameObject, GetRoundedSprite(size * 0.5f), new Color(CyanAccent.r, CyanAccent.g, CyanAccent.b, fade * 0.40f));
             td.gTrailDots[i] = trDot;
         }
 
-        // Ghost Peak Marker (picco massimo)
+        // Ghost Peak Marker
         td.gPeakDotRect = NewRect("GPeakMarker", td.gPlotCenter);
         td.gPeakDotRect.sizeDelta = new Vector2(9f, 9f);
-        td.gPeakDotImage = AddSliced(td.gPeakDotRect.gameObject, GetRoundedSprite(4.5f), new Color(AmberAccent.r, AmberAccent.g, AmberAccent.b, 0.85f));
+        td.gPeakDotImage = AddSliced(td.gPeakDotRect.gameObject, GetRoundedSprite(4.5f), new Color(AmberAccent.r, AmberAccent.g, AmberAccent.b, 0.90f));
         td.gPeakDotRect.gameObject.SetActive(false);
 
-        // Pallino attivo G
+        // Pallino attivo G con alone
         td.gDotRect = NewRect("GActiveDot", td.gPlotCenter);
         td.gDotRect.sizeDelta = new Vector2(11f, 11f);
         td.gDotImage = AddSliced(td.gDotRect.gameObject, GetRoundedSprite(5.5f), CyanAccent);
@@ -1373,27 +1499,26 @@ public class RuntimePlayersHUD : MonoBehaviour
         RectTransform gStatsCol = NewRect("GStatsColumn", gSection);
         gStatsCol.anchorMin = new Vector2(0f, 0f);
         gStatsCol.anchorMax = new Vector2(1f, 1f);
-        gStatsCol.offsetMin = new Vector2(radarDiameter + 12f, 10f);
+        gStatsCol.offsetMin = new Vector2(radarDiameter + 12f, 8f);
         gStatsCol.offsetMax = new Vector2(0f, -22f);
 
         td.gLatValue = MakeText("GLatVal", gStatsCol, 12, FontStyle.Bold, TextMuted, TextAnchor.MiddleLeft);
         td.gLatValue.supportRichText = true;
-        AnchorTopStretch(td.gLatValue.rectTransform, 0f, 0f, 4f, 20f);
-        td.gLatValue.text = "LAT <color=#F7FAFF>0.0G</color>";
+        AnchorTopStretch(td.gLatValue.rectTransform, 0f, 0f, 4f, 22f);
+        td.gLatValue.text = "LAT  <color=#F7FAFF>0.0G</color>";
 
         td.gLonValue = MakeText("GLonVal", gStatsCol, 12, FontStyle.Bold, TextMuted, TextAnchor.MiddleLeft);
         td.gLonValue.supportRichText = true;
-        AnchorTopStretch(td.gLonValue.rectTransform, 0f, 0f, 30f, 20f);
-        td.gLonValue.text = "LON <color=#F7FAFF>0.0G</color>";
+        AnchorTopStretch(td.gLonValue.rectTransform, 0f, 0f, 32f, 22f);
+        td.gLonValue.text = "LON  <color=#F7FAFF>0.0G</color>";
 
-        // Separatore orizzontale sopra MAX
         RectTransform miniSep = NewRect("MiniSep", gStatsCol);
         miniSep.anchorMin = new Vector2(0f, 0f);
-        miniSep.anchorMax = new Vector2(0.85f, 0f);
+        miniSep.anchorMax = new Vector2(0.90f, 0f);
         miniSep.pivot = new Vector2(0f, 0f);
-        miniSep.anchoredPosition = new Vector2(0f, 28f);
+        miniSep.anchoredPosition = new Vector2(0f, 32f);
         miniSep.sizeDelta = new Vector2(0f, 1f);
-        AddSimple(miniSep.gameObject, null, new Color(1f, 1f, 1f, 0.12f));
+        AddSimple(miniSep.gameObject, null, new Color(1f, 1f, 1f, 0.14f));
 
         td.gMaxValue = MakeText("GMaxVal", gStatsCol, 12, FontStyle.Bold, TextMuted, TextAnchor.LowerLeft);
         td.gMaxValue.supportRichText = true;
@@ -1401,37 +1526,62 @@ public class RuntimePlayersHUD : MonoBehaviour
         td.gMaxValue.rectTransform.anchorMax = new Vector2(1f, 0f);
         td.gMaxValue.rectTransform.pivot = new Vector2(0.5f, 0f);
         td.gMaxValue.rectTransform.offsetMin = new Vector2(0f, 4f);
-        td.gMaxValue.rectTransform.offsetMax = new Vector2(0f, 24f);
-        td.gMaxValue.text = "MAX <color=#FFAE24>0.0G</color>";
+        td.gMaxValue.rectTransform.offsetMax = new Vector2(0f, 26f);
+        td.gMaxValue.text = "PEAK <color=#FFA61F>0.0G</color>";
 
-        // Divisore verticale tra G-Force e Tachimetro
+        // Divisore verticale
         RectTransform vDiv = NewRect("SectionDivider", content);
-        vDiv.anchorMin = new Vector2(0f, 0.08f);
-        vDiv.anchorMax = new Vector2(0f, 0.92f);
+        vDiv.anchorMin = new Vector2(0f, 0.06f);
+        vDiv.anchorMax = new Vector2(0f, 0.94f);
         vDiv.pivot = new Vector2(0.5f, 0.5f);
-        vDiv.anchoredPosition = new Vector2(204f, 0f);
+        vDiv.anchoredPosition = new Vector2(222f, 0f);
         vDiv.sizeDelta = new Vector2(1.5f, 0f);
-        AddSimple(vDiv.gameObject, null, new Color(1f, 1f, 1f, 0.10f));
+        AddSimple(vDiv.gameObject, null, new Color(1f, 1f, 1f, 0.12f));
 
         // ══════════════════════════════════════════════════════════════════════
-        // DESTRA: TACHIMETRO RADIALE + DIGITALE
+        // DESTRA: SHIFT-LIGHTS + TACHIMETRO RADIALE MOTORSPORT
         // ══════════════════════════════════════════════════════════════════════
         RectTransform speedSection = NewRect("SpeedometerSection", content);
         speedSection.anchorMin = new Vector2(0f, 0f);
         speedSection.anchorMax = new Vector2(1f, 1f);
-        speedSection.offsetMin = new Vector2(214f, 0f);
+        speedSection.offsetMin = new Vector2(232f, 0f);
         speedSection.offsetMax = Vector2.zero;
 
-        // Quadrante circolare con tacche
+        // Barra LED Shift-Light in cima al tachimetro
+        RectTransform ledRow = NewRect("ShiftLightBar", speedSection);
+        ledRow.anchorMin = new Vector2(0.5f, 1f);
+        ledRow.anchorMax = new Vector2(0.5f, 1f);
+        ledRow.pivot = new Vector2(0.5f, 1f);
+        ledRow.anchoredPosition = new Vector2(0f, -1f);
+        ledRow.sizeDelta = new Vector2(138f, 6f);
+
+        td.shiftLeds = new Image[ShiftLedCount];
+        float ledSpacing = 3f;
+        float ledW = (138f - ledSpacing * (ShiftLedCount - 1)) / ShiftLedCount;
+        for (int i = 0; i < ShiftLedCount; i++)
+        {
+            RectTransform led = NewRect("ShiftLed_" + i, ledRow);
+            led.anchorMin = new Vector2(0f, 0.5f);
+            led.anchorMax = new Vector2(0f, 0.5f);
+            led.pivot = new Vector2(0f, 0.5f);
+            led.anchoredPosition = new Vector2(i * (ledW + ledSpacing), 0f);
+            led.sizeDelta = new Vector2(ledW, 5f);
+            td.shiftLeds[i] = AddSliced(led.gameObject, GetRoundedSprite(2f), new Color(0.14f, 0.17f, 0.24f, 0.65f));
+        }
+
+        // Quadrante circolare con tacche e redline
         RectTransform dialRect = NewRect("SpeedoDial", speedSection);
         dialRect.anchorMin = new Vector2(0.5f, 0.5f);
         dialRect.anchorMax = new Vector2(0.5f, 0.5f);
         dialRect.pivot = new Vector2(0.5f, 0.5f);
-        dialRect.anchoredPosition = new Vector2(0f, 2f);
+        dialRect.anchoredPosition = new Vector2(0f, -5f);
         dialRect.sizeDelta = new Vector2(speedoDiameter, speedoDiameter);
         AddSimple(dialRect.gameObject, GetSpeedoDialSprite(), Color.white);
 
-        // Arco luminoso di riempimento (Radial360)
+        // Etichette numeriche radiali (0, 40, 80, 120, 160)
+        BuildSpeedoScaleLabels(dialRect, speedoDiameter * 0.5f - 28f);
+
+        // Arco luminoso di riempimento
         RectTransform arcRect = NewRect("SpeedoProgressArc", dialRect);
         StretchFull(arcRect);
         td.speedArcFill = arcRect.gameObject.AddComponent<Image>();
@@ -1443,10 +1593,9 @@ public class RuntimePlayersHUD : MonoBehaviour
         td.speedArcFill.fillAmount = 0f;
         td.speedArcFill.color = CyanAccent;
         td.speedArcFill.raycastTarget = false;
-        // Ruotato di -60° così l'origine Bottom coincide con l'inizio dell'arco a +120° (in basso a sinistra)
         arcRect.localRotation = Quaternion.Euler(0f, 0f, -60f);
 
-        // Lancetta radiale
+        // Lancetta con asta affusolata e mozzo centrale
         td.needlePivot = NewRect("NeedlePivot", dialRect);
         td.needlePivot.anchorMin = new Vector2(0.5f, 0.5f);
         td.needlePivot.anchorMax = new Vector2(0.5f, 0.5f);
@@ -1454,42 +1603,47 @@ public class RuntimePlayersHUD : MonoBehaviour
         td.needlePivot.sizeDelta = Vector2.zero;
         td.needlePivot.localRotation = Quaternion.Euler(0f, 0f, SpeedoStartAngle);
 
-        RectTransform needleBar = NewRect("NeedleTip", td.needlePivot);
-        needleBar.anchorMin = new Vector2(0.5f, 0.5f);
-        needleBar.anchorMax = new Vector2(0.5f, 0.5f);
-        needleBar.pivot = new Vector2(0.5f, 0f);
-        needleBar.anchoredPosition = new Vector2(0f, (speedoDiameter * 0.5f) - 22f);
-        needleBar.sizeDelta = new Vector2(3f, 16f);
-        AddSliced(needleBar.gameObject, GetRoundedSprite(1.5f), CrimsonAccent);
+        RectTransform needleStem = NewRect("NeedleStem", td.needlePivot);
+        needleStem.anchorMin = new Vector2(0.5f, 0.5f);
+        needleStem.anchorMax = new Vector2(0.5f, 0.5f);
+        needleStem.pivot = new Vector2(0.5f, 0f);
+        needleStem.anchoredPosition = new Vector2(0f, (speedoDiameter * 0.5f) - 26f);
+        needleStem.sizeDelta = new Vector2(2.8f, 21f);
+        AddSliced(needleStem.gameObject, GetRoundedSprite(1.4f), CrimsonAccent);
 
         // Numero velocità centrale
-        td.speedNumberText = MakeText("SpeedNumber", dialRect, 34, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
-        td.speedNumberText.rectTransform.anchorMin = new Vector2(0.15f, 0.34f);
-        td.speedNumberText.rectTransform.anchorMax = new Vector2(0.85f, 0.74f);
+        td.speedNumberText = MakeText("SpeedNumber", dialRect, 32, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
+        td.speedNumberText.rectTransform.anchorMin = new Vector2(0.18f, 0.34f);
+        td.speedNumberText.rectTransform.anchorMax = new Vector2(0.82f, 0.72f);
         td.speedNumberText.rectTransform.offsetMin = Vector2.zero;
         td.speedNumberText.rectTransform.offsetMax = Vector2.zero;
         td.speedNumberText.text = "0";
 
-        // Unità KM/H sotto al numero
-        Text kmhUnit = MakeText("KmhLabel", dialRect, 10, FontStyle.Bold, TextMuted, TextAnchor.UpperCenter);
-        kmhUnit.rectTransform.anchorMin = new Vector2(0.2f, 0.20f);
-        kmhUnit.rectTransform.anchorMax = new Vector2(0.8f, 0.38f);
+        // Unità KM/H
+        Text kmhUnit = MakeText("KmhLabel", dialRect, 9, FontStyle.Bold, TextMuted, TextAnchor.UpperCenter);
+        kmhUnit.rectTransform.anchorMin = new Vector2(0.2f, 0.21f);
+        kmhUnit.rectTransform.anchorMax = new Vector2(0.8f, 0.37f);
         kmhUnit.rectTransform.offsetMin = Vector2.zero;
         kmhUnit.rectTransform.offsetMax = Vector2.zero;
         kmhUnit.text = "KM/H";
 
-        // Stato marcia in basso sul quadrante (DRIVE / RETRO / STOP)
-        td.gearBadgeText = MakeText("GearLabel", dialRect, 10, FontStyle.Bold, TextMuted, TextAnchor.LowerCenter);
-        td.gearBadgeText.rectTransform.anchorMin = new Vector2(0.2f, 0.04f);
-        td.gearBadgeText.rectTransform.anchorMax = new Vector2(0.8f, 0.22f);
-        td.gearBadgeText.rectTransform.offsetMin = Vector2.zero;
-        td.gearBadgeText.rectTransform.offsetMax = Vector2.zero;
-        td.gearBadgeText.text = "STOP";
+        // Indicatore marcia in basso sul quadrante (N / D1..D4 / R)
+        RectTransform gearBox = NewRect("GearPill", dialRect);
+        gearBox.anchorMin = new Vector2(0.5f, 0.04f);
+        gearBox.anchorMax = new Vector2(0.5f, 0.04f);
+        gearBox.pivot = new Vector2(0.5f, 0f);
+        gearBox.anchoredPosition = Vector2.zero;
+        gearBox.sizeDelta = new Vector2(30f, 16f);
+        AddSliced(gearBox.gameObject, GetRoundedSprite(5f), new Color(0.11f, 0.14f, 0.21f, 0.95f));
+
+        td.gearBadgeText = MakeText("GearLabel", gearBox, 10, FontStyle.Bold, TextMuted, TextAnchor.MiddleCenter);
+        SetInsets(td.gearBadgeText.rectTransform, 0f, 0f, 0f, 0f);
+        td.gearBadgeText.text = "N";
 
         // Badge DRIFT in alto a destra
         RectTransform driftObj = NewRect("DriftChip", speedSection);
-        AnchorTopRightCentered(driftObj, 0f, 8f, 44f, 16f);
-        AddSliced(driftObj.gameObject, GetRoundedSprite(8f), AmberAccent);
+        AnchorTopRightCentered(driftObj, 0f, 20f, 42f, 15f);
+        AddSliced(driftObj.gameObject, GetRoundedSprite(4f), AmberAccent);
         Text driftTxt = MakeText("DriftTxt", driftObj, 9, FontStyle.Bold, DarkText, TextAnchor.MiddleCenter);
         SetInsets(driftTxt.rectTransform, 0f, 0f, 0f, 0f);
         driftTxt.text = "DRIFT";
@@ -1500,6 +1654,41 @@ public class RuntimePlayersHUD : MonoBehaviour
         return td;
     }
 
+    private void BuildSpeedoScaleLabels(RectTransform dialRect, float labelRadius)
+    {
+        int[] marks = { 0, 40, 80, 120, 160 };
+        for (int i = 0; i < marks.Length; i++)
+        {
+            float t = i / (float)(marks.Length - 1);
+            // Angolo da -120° (sinistra) a +120° (destra) rispetto allo Zenit (0° = alto)
+            float angleFromTopDeg = Mathf.Lerp(-SpeedoSweepAngle * 0.5f, SpeedoSweepAngle * 0.5f, t);
+            float rad = angleFromTopDeg * Mathf.Deg2Rad;
+            Vector2 pos = new Vector2(Mathf.Sin(rad) * labelRadius, Mathf.Cos(rad) * labelRadius);
+
+            Text lbl = MakeText("Scale_" + marks[i], dialRect, 8, FontStyle.Bold,
+                i == marks.Length - 1 ? CrimsonAccent : new Color(0.58f, 0.66f, 0.78f, 0.85f),
+                TextAnchor.MiddleCenter);
+            lbl.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            lbl.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            lbl.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            lbl.rectTransform.anchoredPosition = pos;
+            lbl.rectTransform.sizeDelta = new Vector2(24f, 12f);
+            lbl.text = marks[i].ToString();
+        }
+    }
+
+    private void AddTopSpecularRim(RectTransform parent, float cornerRadius)
+    {
+        RectTransform rim = NewRect("TopSpecularRim", parent);
+        rim.anchorMin = new Vector2(0f, 1f);
+        rim.anchorMax = new Vector2(1f, 1f);
+        rim.pivot = new Vector2(0.5f, 1f);
+        rim.offsetMin = new Vector2(cornerRadius * 0.65f, -1.5f);
+        rim.offsetMax = new Vector2(-cornerRadius * 0.65f, 0f);
+        Image img = AddSimple(rim.gameObject, null, GlassRimLight);
+        img.gameObject.AddComponent<HudHorizontalFade>();
+    }
+
     private RectTransform CreateBarLayer(string layerName, Transform parent, float barHeight, Color color, out Image image)
     {
         RectTransform rect = NewRect(layerName, parent);
@@ -1508,7 +1697,7 @@ public class RuntimePlayersHUD : MonoBehaviour
         rect.pivot = new Vector2(0f, 0.5f);
         rect.anchoredPosition = Vector2.zero;
         rect.sizeDelta = Vector2.zero;
-        image = AddSliced(rect.gameObject, GetRoundedSprite(barHeight * 0.5f), color);
+        image = AddSliced(rect.gameObject, GetRoundedSprite(barHeight * 0.42f), color);
         return rect;
     }
 
@@ -1800,7 +1989,7 @@ public class RuntimePlayersHUD : MonoBehaviour
         return MakeSprite(pixels, size, size, 0, SpriteScale, "HudHeart");
     }
 
-    /// <summary>Radar telemetrico F1 con tacche goniometriche ogni 30°, croce centrale e cerchi 1G/2G/3G.</summary>
+    /// <summary>Radar telemetrico FIA con ghiera metallica, riflesso ottico curvo, assi graduati e cerchi 1G/2G/3G.</summary>
     private Sprite BuildF1GRadarSprite()
     {
         const int size = 256;
@@ -1808,11 +1997,12 @@ public class RuntimePlayersHUD : MonoBehaviour
         float maxR = center - 4f;
 
         Color32[] pixels = new Color32[size * size];
-        Color bgCol = new Color(0.038f, 0.050f, 0.080f, 0.96f);
-        Color ringCol = new Color(0.25f, 0.33f, 0.46f, 0.50f);
-        Color outerRimCol = new Color(0.40f, 0.52f, 0.70f, 0.90f);
-        Color axisCol = new Color(0.32f, 0.40f, 0.55f, 0.45f);
-        Color tickCol = new Color(0.55f, 0.65f, 0.82f, 0.65f);
+        Color bgCenter = new Color(0.032f, 0.044f, 0.072f, 0.98f);
+        Color bgEdge = new Color(0.068f, 0.090f, 0.145f, 0.98f);
+        Color ringCol = new Color(0.28f, 0.38f, 0.54f, 0.55f);
+        Color outerRimCol = new Color(0.45f, 0.58f, 0.78f, 0.92f);
+        Color axisCol = new Color(0.35f, 0.45f, 0.62f, 0.45f);
+        Color tickCol = new Color(0.62f, 0.74f, 0.92f, 0.72f);
 
         for (int y = 0; y < size; y++)
         {
@@ -1829,35 +2019,42 @@ public class RuntimePlayersHUD : MonoBehaviour
                     continue;
                 }
 
-                Color c = bgCol;
-
-                // Sottile gradiente radiale interno
                 float radialShade = Mathf.Clamp01(dist / maxR);
-                c = Color.Lerp(c, new Color(0.06f, 0.08f, 0.13f, 0.96f), radialShade * 0.45f);
+                Color c = Color.Lerp(bgCenter, bgEdge, radialShade * radialShade);
+
+                // Riflesso ottico vetroso nella calotta superiore sinistra
+                float glossDist = Mathf.Sqrt(dx * dx + (dy - maxR * 0.42f) * (dy - maxR * 0.42f));
+                if (dy > 0f && glossDist < maxR * 0.75f)
+                {
+                    float gFactor = (1f - glossDist / (maxR * 0.75f)) * (dy / maxR);
+                    c = Color.Lerp(c, new Color(0.55f, 0.72f, 1.0f, 1f), gFactor * 0.08f);
+                }
 
                 // Assi X e Y
                 float axisDist = Mathf.Min(Mathf.Abs(dx), Mathf.Abs(dy));
-                if (axisDist < 1.2f && dist < maxR - 3f)
-                    c = Color.Lerp(c, axisCol, 1f - (axisDist / 1.2f));
+                if (axisDist < 1.15f && dist < maxR - 4f)
+                    c = Color.Lerp(c, axisCol, 1f - (axisDist / 1.15f));
 
-                // Tacche angolari ogni 30° sul bordo esterno
-                if (dist >= maxR - 9f && dist <= maxR - 2f)
+                // Tacche goniometriche ogni 15° (major ogni 45°)
+                if (dist >= maxR - 9f && dist <= maxR - 2.5f)
                 {
                     float angleDeg = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
                     if (angleDeg < 0f) angleDeg += 360f;
-                    float mod30 = Mathf.Abs(Mathf.Repeat(angleDeg + 15f, 30f) - 15f);
-                    if (mod30 < 1.6f)
-                        c = Color.Lerp(c, tickCol, 1f - (mod30 / 1.6f));
+                    float mod15 = Mathf.Abs(Mathf.Repeat(angleDeg + 7.5f, 15f) - 7.5f);
+                    bool isMajor = Mathf.Abs(Mathf.Repeat(angleDeg + 22.5f, 45f) - 22.5f) < 2f;
+                    float minR = isMajor ? maxR - 9f : maxR - 6f;
+                    if (dist >= minR && mod15 < 1.5f)
+                        c = Color.Lerp(c, tickCol, (1f - mod15 / 1.5f) * (isMajor ? 1f : 0.55f));
                 }
 
-                // Anelli concentrici 1G, 2G e bordo 3G
+                // Anelli concentrici 1G, 2G e ghiera esterna 3G
                 float d1 = Mathf.Abs(dist - maxR * 0.333f);
                 float d2 = Mathf.Abs(dist - maxR * 0.666f);
-                float d3 = Mathf.Abs(dist - (maxR - 1.5f));
+                float d3 = Mathf.Abs(dist - (maxR - 1.8f));
 
-                if (d1 < 1.3f) c = Color.Lerp(c, ringCol, 1f - d1 / 1.3f);
-                if (d2 < 1.3f) c = Color.Lerp(c, ringCol, 1f - d2 / 1.3f);
-                if (d3 < 1.8f) c = Color.Lerp(c, outerRimCol, 1f - d3 / 1.8f);
+                if (d1 < 1.25f) c = Color.Lerp(c, ringCol, 1f - d1 / 1.25f);
+                if (d2 < 1.25f) c = Color.Lerp(c, ringCol, 1f - d2 / 1.25f);
+                if (d3 < 2.0f) c = Color.Lerp(c, outerRimCol, 1f - d3 / 2.0f);
 
                 c.a *= edgeAlpha;
                 pixels[y * size + x] = c;
@@ -1867,7 +2064,7 @@ public class RuntimePlayersHUD : MonoBehaviour
         return MakeSprite(pixels, size, size, 0, SpriteScale, "F1GRadarSprite");
     }
 
-    /// <summary>Sfondo quadrante tachimetro con arco pista scuro e tacche graduate su 240°.</summary>
+    /// <summary>Sfondo quadrante tachimetro con ghiera metallica, pista arco, zona rossa (Redline) e tacche graduate.</summary>
     private Sprite BuildSpeedoDialSprite()
     {
         const int size = 256;
@@ -1876,10 +2073,13 @@ public class RuntimePlayersHUD : MonoBehaviour
         float innerTrackR = outerR - 18f;
 
         Color32[] pixels = new Color32[size * size];
-        Color bgDisc = new Color(0.038f, 0.050f, 0.080f, 0.92f);
-        Color trackBg = new Color(0.14f, 0.17f, 0.24f, 0.85f);
-        Color tickMajor = new Color(0.75f, 0.82f, 0.94f, 0.85f);
-        Color tickMinor = new Color(0.45f, 0.52f, 0.65f, 0.50f);
+        Color bgDisc = new Color(0.032f, 0.044f, 0.072f, 0.96f);
+        Color rimMetallic = new Color(0.32f, 0.40f, 0.54f, 0.70f);
+        Color trackBg = new Color(0.12f, 0.15f, 0.22f, 0.90f);
+        Color redlineTrack = new Color(0.45f, 0.08f, 0.12f, 0.85f);
+        Color tickMajor = new Color(0.82f, 0.88f, 0.98f, 0.92f);
+        Color tickRed = new Color(1.00f, 0.28f, 0.34f, 0.95f);
+        Color tickMinor = new Color(0.45f, 0.54f, 0.68f, 0.55f);
 
         for (int y = 0; y < size; y++)
         {
@@ -1896,30 +2096,40 @@ public class RuntimePlayersHUD : MonoBehaviour
                     continue;
                 }
 
-                Color c = bgDisc;
+                float radial = Mathf.Clamp01(dist / outerR);
+                Color c = Color.Lerp(bgDisc, new Color(0.06f, 0.08f, 0.13f, 0.96f), radial * radial);
 
-                // Angolo rispetto all'alto (0° = Nord, senso orario: -120° a +120°)
+                // Ghiera esterna sottile
+                float rimDist = Mathf.Abs(dist - (outerR - 1.2f));
+                if (rimDist < 1.4f)
+                    c = Color.Lerp(c, rimMetallic, 1f - rimDist / 1.4f);
+
+                // Angolo rispetto all'alto (-120° a +120°)
                 float angleFromTop = Mathf.Atan2(dx, dy) * Mathf.Rad2Deg;
-                bool inArcRange = Mathf.Abs(angleFromTop) <= (SpeedoSweepAngle * 0.5f);
+                float halfSweep = SpeedoSweepAngle * 0.5f;
+                bool inArcRange = Mathf.Abs(angleFromTop) <= halfSweep;
+                float normArc = (angleFromTop + halfSweep) / SpeedoSweepAngle;
+                bool isRedline = normArc >= 0.80f;
 
-                // Pista circolare scura dell'arco
-                if (inArcRange && dist >= innerTrackR && dist <= outerR - 3f)
+                // Pista circolare scura con zona rossa finale
+                if (inArcRange && dist >= innerTrackR && dist <= outerR - 3.5f)
                 {
-                    float ringMask = Mathf.Clamp01(dist - innerTrackR + 1f) * Mathf.Clamp01((outerR - 3f) - dist + 1f);
-                    c = Color.Lerp(c, trackBg, ringMask);
+                    float ringMask = Mathf.Clamp01(dist - innerTrackR + 1f) * Mathf.Clamp01((outerR - 3.5f) - dist + 1f);
+                    c = Color.Lerp(c, isRedline ? redlineTrack : trackBg, ringMask);
                 }
 
-                // Tacche graduate ogni 15° (major ogni 30°)
-                if (inArcRange && dist >= innerTrackR - 7f && dist <= innerTrackR - 1f)
+                // Tacche graduate ogni 12° (major ogni 24° / 30°)
+                if (inArcRange && dist >= innerTrackR - 8f && dist <= innerTrackR - 1f)
                 {
-                    float step = Mathf.Abs(Mathf.Repeat(angleFromTop + 120f + 7.5f, 15f) - 7.5f);
+                    float step = Mathf.Abs(Mathf.Repeat(angleFromTop + 120f + 6f, 12f) - 6f);
                     bool isMajor = Mathf.Abs(Mathf.Repeat(angleFromTop + 120f + 15f, 30f) - 15f) < 2f;
-                    float halfThick = isMajor ? 1.5f : 0.9f;
-                    float minTickR = isMajor ? (innerTrackR - 7f) : (innerTrackR - 4.5f);
+                    float halfThick = isMajor ? 1.5f : 0.85f;
+                    float minTickR = isMajor ? (innerTrackR - 8f) : (innerTrackR - 5f);
 
                     if (dist >= minTickR && step < halfThick)
                     {
-                        c = Color.Lerp(c, isMajor ? tickMajor : tickMinor, 1f - (step / halfThick));
+                        Color tCol = isRedline ? tickRed : (isMajor ? tickMajor : tickMinor);
+                        c = Color.Lerp(c, tCol, 1f - (step / halfThick));
                     }
                 }
 
@@ -2014,6 +2224,31 @@ internal sealed class HudGradient : BaseMeshEffect
                 (byte)(c.g * g.g),
                 (byte)(c.b * g.b),
                 (byte)(c.a * g.a));
+
+            vh.SetUIVertex(vertex, i);
+        }
+    }
+}
+
+internal sealed class HudHorizontalFade : BaseMeshEffect
+{
+    public override void ModifyMesh(VertexHelper vh)
+    {
+        if (!IsActive() || vh.currentVertCount == 0)
+            return;
+
+        Rect rect = graphic.rectTransform.rect;
+        float width = Mathf.Max(rect.width, 0.0001f);
+
+        UIVertex vertex = default;
+        for (int i = 0; i < vh.currentVertCount; i++)
+        {
+            vh.PopulateUIVertex(ref vertex, i);
+
+            float nx = Mathf.Clamp01((vertex.position.x - rect.xMin) / width);
+            float bell = Mathf.Sin(nx * Mathf.PI);
+            Color32 c = vertex.color;
+            vertex.color = new Color32(c.r, c.g, c.b, (byte)(c.a * bell));
 
             vh.SetUIVertex(vertex, i);
         }
