@@ -69,7 +69,7 @@ checkpoint_settings:
   run_id: BumperMultiArena_Combat_PPO256_03
   initialize_from: null
   load_model: false
-  resume: false
+  resume: true
   force: false
   train_model: false
   inference: false

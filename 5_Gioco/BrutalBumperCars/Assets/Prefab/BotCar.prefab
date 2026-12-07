@@ -527,34 +527,6 @@ MonoBehaviour:
     maxStep: 0
   hasUpgradedFromAgentParameters: 1
   MaxStep: 0
-  referenceSpeed: 24
-  referenceAngularSpeed: 3
-  randomizeSpawnYawInTraining: 1
-  targetForwardSpeed: 20
-  movementReward: 0.003
-  reversePenalty: 0.0035
-  stationarySpeedThreshold: 3.5
-  stationaryPenalty: 0.004
-  obstacleCollisionPenalty: 0.06
-  obstacleHitCooldown: 0.5
-  obstacleStayPenalty: 0.005
-  maxObstacleStuckTime: 3
-  obstacleStuckPenalty: 1
-  carCollisionPenalty: 0
-  damageTakenPenaltyPerHp: 0.015
-  damageDealtRewardPerHp: 0.04
-  killReward: 2.5
-  deathPenalty: 3
-  endEpisodeOnDeathInTraining: 1
-  throttleChangePenalty: 0.001
-  directionSwitchPenalty: 0.015
-  directionSwitchThreshold: 0.2
-  driftTogglePenalty: 0.0005
-  uselessDriftPenalty: 0.0005
-  minSteerForUsefulDrift: 0.25
-  progressCheckInterval: 1
-  minimumProgressDistance: 2.5
-  lowProgressPenalty: 0.06
   debugDriving: 0
 --- !u!114 &6593201240654251327
 MonoBehaviour:
