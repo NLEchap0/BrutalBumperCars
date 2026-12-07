@@ -48,7 +48,7 @@ public class BumperCarAgent : Agent
 
     // Stabilità della guida
     private const float ThrottleChangePenalty = 0.001f;
-    private const float DirectionSwitchPenalty = 0.015f;
+    private const float DirectionSwitchPenalty = 0.005f;
     private const float DirectionSwitchThreshold = 0.2f;
 
     // Controllo avanzamento
