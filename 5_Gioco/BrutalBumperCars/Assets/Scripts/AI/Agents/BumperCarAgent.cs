@@ -24,15 +24,14 @@ public class BumperCarAgent : Agent
     private const bool RandomizeSpawnYawInTraining = true;
     private const bool EndEpisodeOnDeathInTraining = true;
 
-    // Ricompense - Movimento & Inseguimento ad alta velocità
+    // Ricompense - Movimento continuo & Inseguimento
     private const float TargetForwardSpeed = 22f;
-    private const float MovementReward = 0.002f;
-    private const float PursuitReward = 0.001f;
-    private const float MinClosingSpeedForPursuit = 6.0f;
-    private const float MinDistanceForPursuit = 5.0f;
-    private const float ReversePenalty = 0.004f;
-    private const float StationarySpeedThreshold = 6.0f;
-    private const float StationaryPenalty = 0.004f;
+    private const float MovementReward = 0.003f;
+    private const float TimePenalty = 0.0022f; // Pareggio a ~16.1 m/s, max +1.2 a 22 m/s
+    private const float ReversePenalty = 0.002f;
+    private const float PursuitReward = 0.0015f;
+    private const float MinClosingSpeedForPursuit = 4.0f;
+    private const float MinDistanceForPursuit = 4.0f;
 
     // Penalità - Collisioni & Anti-Incastro
     private const float ObstacleCollisionPenalty = 0.06f;
@@ -47,17 +46,15 @@ public class BumperCarAgent : Agent
     private const float KillReward = 4.0f;
     private const float DeathPenalty = 3.0f;
 
-    // Stabilità e fluidità della guida
+    // Stabilità della guida
     private const float ThrottleChangePenalty = 0.001f;
-    private const float SteerChangePenalty = 0.001f;
-    private const float DirectionSwitchPenalty = 0.015f;
+    private const float DirectionSwitchPenalty = 0.01f;
     private const float DirectionSwitchThreshold = 0.2f;
-    private const float DriftTogglePenalty = 0.001f;
 
     // Controllo avanzamento
     private const float ProgressCheckInterval = 1.0f;
-    private const float MinimumProgressDistance = 4.0f;
-    private const float LowProgressPenalty = 0.06f;
+    private const float MinimumProgressDistance = 3.0f;
+    private const float LowProgressPenalty = 0.04f;
 
     #endregion
 
@@ -74,7 +71,6 @@ public class BumperCarAgent : Agent
 
     private float lastThrottle;
     private float lastSteer;
-    private bool lastDrift;
 
     private Vector3 lastProgressPosition;
     private float nextProgressCheckTime;
@@ -94,7 +90,6 @@ public class BumperCarAgent : Agent
         initialPosition = transform.position;
         initialRotation = transform.rotation;
 
-        // In training isola il radar ai soli veicoli figli della stessa Arena.
         if (Academy.Instance.IsCommunicatorOn && transform.parent != null)
         {
             arenaCars = transform.parent.GetComponentsInChildren<BumperCarHealth>(true);
@@ -122,7 +117,6 @@ public class BumperCarAgent : Agent
     {
         lastThrottle = 0f;
         lastSteer = 0f;
-        lastDrift = false;
 
         lastObstacleHitTime = float.NegativeInfinity;
         lastObstacleStayFixedTime = float.NegativeInfinity;
@@ -225,14 +219,13 @@ public class BumperCarAgent : Agent
             actions.DiscreteActions.Length > 0 &&
             actions.DiscreteActions[0] == 1;
 
-        EvaluateDrivingStability(throttle, steer, drift);
+        EvaluateDrivingStability(throttle);
         EvaluateMovementReward();
         EvaluatePursuitReward();
         EvaluateProgress();
 
         lastThrottle = throttle;
         lastSteer = steer;
-        lastDrift = drift;
 
         car.SetInputs(throttle, steer, drift);
 
@@ -343,16 +336,15 @@ public class BumperCarAgent : Agent
             float speedRatio = Mathf.Clamp01(
                 forwardSpeed / TargetForwardSpeed
             );
-            AddReward(MovementReward * speedRatio);
+            AddReward(MovementReward * speedRatio - TimePenalty);
         }
         else if (forwardSpeed < -0.5f)
         {
-            AddReward(-ReversePenalty);
+            AddReward(-ReversePenalty - TimePenalty);
         }
-
-        if (forwardSpeed < StationarySpeedThreshold)
+        else
         {
-            AddReward(-StationaryPenalty);
+            AddReward(-TimePenalty);
         }
     }
 
@@ -378,13 +370,10 @@ public class BumperCarAgent : Agent
         }
     }
 
-    private void EvaluateDrivingStability(float throttle, float steer, bool drift)
+    private void EvaluateDrivingStability(float throttle)
     {
         float throttleChange = Mathf.Abs(throttle - lastThrottle);
         AddReward(-ThrottleChangePenalty * throttleChange);
-
-        float steerChange = Mathf.Abs(steer - lastSteer);
-        AddReward(-SteerChangePenalty * steerChange);
 
         bool reversedDirection =
             Mathf.Abs(throttle) > DirectionSwitchThreshold &&
@@ -394,11 +383,6 @@ public class BumperCarAgent : Agent
         if (reversedDirection)
         {
             AddReward(-DirectionSwitchPenalty);
-        }
-
-        if (drift != lastDrift)
-        {
-            AddReward(-DriftTogglePenalty);
         }
     }
 
