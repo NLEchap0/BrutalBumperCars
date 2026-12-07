@@ -25,4 +25,4 @@ behaviors:
     max_steps: 4000000
     time_horizon: 256
     summary_freq: 50000
-    threaded: true
+    threaded: false

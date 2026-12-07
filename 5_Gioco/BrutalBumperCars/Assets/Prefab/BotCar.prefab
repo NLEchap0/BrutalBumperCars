@@ -487,7 +487,7 @@ MonoBehaviour:
     VectorActionDescriptions: []
     VectorActionSpaceType: 1
     hasUpgradedBrainParametersWithActionSpec: 1
-  m_Model: {fileID: 5022602860645237092, guid: 23945ea564972474ebf262eeb2b133e1, type: 3}
+  m_Model: {fileID: 5022602860645237092, guid: d415ae4e9378f464b887048301da89d4, type: 3}
   m_InferenceDevice: 0
   m_BehaviorType: 0
   m_BehaviorName: BumperCar
