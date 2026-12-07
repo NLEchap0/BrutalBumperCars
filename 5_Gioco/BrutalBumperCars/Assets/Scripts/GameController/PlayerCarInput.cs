@@ -44,6 +44,8 @@ public class PlayerCarInput : MonoBehaviour
     private void OnDisable()
     {
         DisableResolvedInputActions();
+
+        carController.SetInputs(0f, 0f, false);
     }
 
     private void Update()
