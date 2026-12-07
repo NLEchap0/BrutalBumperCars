@@ -27,6 +27,8 @@ public class GameMenusController : MonoBehaviour
     private RectTransform bg;
     [SerializeField]
     private GameObject settingsMenu;
+    [SerializeField]
+    private GameObject commandsMenu;
 
     private void Awake()
     {
@@ -43,14 +45,14 @@ public class GameMenusController : MonoBehaviour
         {
             if (!menuOpen)
             {
-                menuOpen = true;
+                menuOpen = !menuOpen;
                 cameraLookController.SetLookEnabled(!menuOpen);
                 playerCarInput.enabled = !menuOpen;
                 gameMenus.SetActive(menuOpen);
             }
             else if(!settingsOpen)
             {
-                menuOpen = false;
+                menuOpen = !menuOpen;
                 cameraLookController.SetLookEnabled(!menuOpen);
                 playerCarInput.enabled = !menuOpen;
                 gameMenus.SetActive(menuOpen);
@@ -85,6 +87,20 @@ public class GameMenusController : MonoBehaviour
         if (menuOpen) 
         {
             settingsOpen = !settingsOpen;
+            commandsOpen = !commandsOpen;
+            settingsMenu.SetActive(settingsOpen);
+            commandsMenu.SetActive(commandsOpen);
+        }
+    }
+
+    public void CloseCommands()
+    {
+        if (menuOpen)
+        {
+            settingsOpen = !settingsOpen;
+            commandsOpen = !commandsOpen;
+            settingsMenu.SetActive(settingsOpen);
+            commandsMenu.SetActive(commandsOpen);
         }
     }
 

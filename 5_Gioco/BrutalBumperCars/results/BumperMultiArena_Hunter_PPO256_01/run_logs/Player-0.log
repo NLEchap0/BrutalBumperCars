@@ -85,7 +85,7 @@ ERROR: Shader Universal Render Pipeline/Lit shader is not supported on this GPU 
 WARNING: Shader Unsupported: 'Universal Render Pipeline/Lit' - All subshaders removed
 WARNING: Shader Did you use #pragma only_renderers and omit this platform?
 WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
-UnloadTime: 0.544500 ms
+UnloadTime: 0.666900 ms
 Registered Communicator in Agent.
 Unable to save timers to file C:/Users/nqy271/BrutalBumperCars/bianchi-ciaponi-brutal-bumper-cars/5_Gioco/Build/BumperCarTraining/BrutalBumperCars_Data\ML-Agents\Timers\TrainingScene_timers.json
 [Physics::Module] Cleanup current backned.
