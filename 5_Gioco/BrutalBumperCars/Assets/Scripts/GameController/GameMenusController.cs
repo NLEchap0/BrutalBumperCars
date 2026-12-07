@@ -5,6 +5,7 @@ public class GameMenusController : MonoBehaviour
 {
     private bool menuOpen = false;
     private bool settingsOpen = false;
+    private bool commandsOpen = false;
 
     private Vector2 originalAnchorMin;
     private Vector2 originalAnchorMax;
@@ -14,6 +15,9 @@ public class GameMenusController : MonoBehaviour
 
     [SerializeField]
     private GameObject gameMenus;
+    [SerializeField]
+    private GameObject buttons;
+
     [SerializeField]
     private CameraLookController cameraLookController;
     [SerializeField]
@@ -58,7 +62,8 @@ public class GameMenusController : MonoBehaviour
     {
         if (menuOpen) 
         {
-            settingsOpen = true;
+            settingsOpen = !settingsOpen;
+            buttons.SetActive(!settingsOpen);
             ResizeBackground();
             settingsMenu.SetActive(menuOpen);
         }
@@ -68,9 +73,18 @@ public class GameMenusController : MonoBehaviour
     {
         if (menuOpen)
         {
-            settingsOpen = false;
+            settingsOpen = !settingsOpen;
+            buttons.SetActive(!settingsOpen);
             RestoreBackground();
-            settingsMenu.SetActive(menuOpen);
+            settingsMenu.SetActive(settingsOpen);
+        }
+    }
+
+    public void OpenCommands() 
+    {
+        if (menuOpen) 
+        {
+            settingsOpen = !settingsOpen;
         }
     }
 

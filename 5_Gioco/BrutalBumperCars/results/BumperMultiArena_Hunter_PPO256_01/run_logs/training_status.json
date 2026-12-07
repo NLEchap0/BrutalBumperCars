@@ -1,0 +1,65 @@
+{
+    "BumperCar": {
+        "checkpoints": [
+            {
+                "steps": 1310711,
+                "file_path": "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-1310711.onnx",
+                "reward": -8.61089281112917,
+                "creation_time": 1796653907.5827503,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-1310711.pt"
+                ]
+            },
+            {
+                "steps": 1572785,
+                "file_path": "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-1572785.onnx",
+                "reward": -8.470821561084854,
+                "creation_time": 1796654024.5654094,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-1572785.pt"
+                ]
+            },
+            {
+                "steps": 1834944,
+                "file_path": "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-1834944.onnx",
+                "reward": -6.791397868781476,
+                "creation_time": 1796654136.9708488,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-1834944.pt"
+                ]
+            },
+            {
+                "steps": 2096918,
+                "file_path": "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-2096918.onnx",
+                "reward": -6.442603377832307,
+                "creation_time": 1796654249.986906,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-2096918.pt"
+                ]
+            },
+            {
+                "steps": 2177373,
+                "file_path": "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-2177373.onnx",
+                "reward": -5.628926301307052,
+                "creation_time": 1796654284.3953705,
+                "auxillary_file_paths": [
+                    "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-2177373.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 2177373,
+            "file_path": "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar.onnx",
+            "reward": -5.628926301307052,
+            "creation_time": 1796654284.3953705,
+            "auxillary_file_paths": [
+                "results\\BumperMultiArena_Hunter_PPO256_01\\BumperCar\\BumperCar-2177373.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.7.1+cu118"
+    }
+}
