@@ -14,18 +14,21 @@ public class BumperCarAgent : Agent
 {
     #region Costanti di Configurazione Training
 
-    // Normalizzazione osservazioni
+    // Normalizzazione osservazioni & Radar
     private const float ReferenceSpeed = 24f;
     private const float ReferenceAngularSpeed = 3f;
+    private const float RadarReferenceDistance = 60f;
 
     // Gestione episodi e spawn (Training)
     private const int MaxEpisodeSteps = 1500; // 30s a 50 Hz con Take Actions Between Decisions attivo
     private const bool RandomizeSpawnYawInTraining = true;
     private const bool EndEpisodeOnDeathInTraining = true;
 
-    // Ricompense - Movimento
+    // Ricompense - Movimento & Inseguimento
     private const float TargetForwardSpeed = 20f;
-    private const float MovementReward = 0.003f;
+    private const float MovementReward = 0.0005f;
+    private const float PursuitReward = 0.002f;
+    private const float MinClosingSpeedForPursuit = 1.0f;
     private const float ReversePenalty = 0.0035f;
     private const float StationarySpeedThreshold = 3.5f;
     private const float StationaryPenalty = 0.004f;
@@ -40,16 +43,13 @@ public class BumperCarAgent : Agent
     // Ricompense e Penalità - Combattimento
     private const float DamageTakenPenaltyPerHp = 0.015f;
     private const float DamageDealtRewardPerHp = 0.04f;
-    private const float KillReward = 2.5f;
+    private const float KillReward = 3.0f;
     private const float DeathPenalty = 3.0f;
 
-    // Stabilità della guida & Drift
+    // Stabilità della guida
     private const float ThrottleChangePenalty = 0.001f;
     private const float DirectionSwitchPenalty = 0.015f;
     private const float DirectionSwitchThreshold = 0.2f;
-    private const float DriftTogglePenalty = 0.0005f;
-    private const float UselessDriftPenalty = 0.0005f;
-    private const float MinSteerForUsefulDrift = 0.25f;
 
     // Controllo avanzamento
     private const float ProgressCheckInterval = 1.0f;
@@ -64,13 +64,13 @@ public class BumperCarAgent : Agent
     private BumperCarController car;
     private BumperCarHealth health;
     private Rigidbody body;
+    private BumperCarHealth[] arenaCars;
 
     private Vector3 initialPosition;
     private Quaternion initialRotation;
 
     private float lastThrottle;
     private float lastSteer;
-    private bool lastDrift;
 
     private Vector3 lastProgressPosition;
     private float nextProgressCheckTime;
@@ -87,9 +87,14 @@ public class BumperCarAgent : Agent
         health = GetComponent<BumperCarHealth>();
         body = GetComponent<Rigidbody>();
 
-        // Memorizza la posizione iniziale del bot.
         initialPosition = transform.position;
         initialRotation = transform.rotation;
+
+        // In training isola il radar ai soli veicoli figli della stessa Arena.
+        if (Academy.Instance.IsCommunicatorOn && transform.parent != null)
+        {
+            arenaCars = transform.parent.GetComponentsInChildren<BumperCarHealth>(true);
+        }
 
         if (health != null)
         {
@@ -97,7 +102,6 @@ public class BumperCarAgent : Agent
             health.OnDamageDealt += HandleDamageDealt;
         }
 
-        // Attiva il limite di sicurezza solo durante il training con Python.
         MaxStep = Academy.Instance.IsCommunicatorOn ? MaxEpisodeSteps : 0;
     }
 
@@ -114,7 +118,6 @@ public class BumperCarAgent : Agent
     {
         lastThrottle = 0f;
         lastSteer = 0f;
-        lastDrift = false;
 
         lastObstacleHitTime = float.NegativeInfinity;
         lastObstacleStayFixedTime = float.NegativeInfinity;
@@ -172,11 +175,35 @@ public class BumperCarAgent : Agent
 
         // 8. Stato attuale del drift (0 = normale, 1 = in drift).
         sensor.AddObservation(car.IsDrifting ? 1f : 0f);
+
+        // 9-13. Radar sull'avversario vivo più vicino (direzione locale 3D, distanza, HP).
+        BumperCarHealth target = FindNearestOpponent();
+        if (target != null)
+        {
+            Vector3 toTarget = target.transform.position - transform.position;
+            float distance = toTarget.magnitude;
+            Vector3 localDir = distance > 0.001f
+                ? transform.InverseTransformDirection(toTarget / distance)
+                : Vector3.zero;
+
+            sensor.AddObservation(localDir.x);
+            sensor.AddObservation(localDir.y);
+            sensor.AddObservation(localDir.z);
+            sensor.AddObservation(Mathf.Clamp01(distance / RadarReferenceDistance));
+            sensor.AddObservation(target.NormalizedHealth);
+        }
+        else
+        {
+            sensor.AddObservation(0f);
+            sensor.AddObservation(0f);
+            sensor.AddObservation(0f);
+            sensor.AddObservation(1f);
+            sensor.AddObservation(0f);
+        }
     }
 
     public override void OnActionReceived(ActionBuffers actions)
     {
-        // In partita reale, se il veicolo è distrutto in attesa di respawn, ferma i comandi.
         if (health != null && health.IsDead)
         {
             car.SetInputs(0f, 0f, false);
@@ -193,13 +220,13 @@ public class BumperCarAgent : Agent
             actions.DiscreteActions.Length > 0 &&
             actions.DiscreteActions[0] == 1;
 
-        EvaluateDrivingStability(throttle, steer, drift);
+        EvaluateDrivingStability(throttle);
         EvaluateMovementReward();
+        EvaluatePursuitReward();
         EvaluateProgress();
 
         lastThrottle = throttle;
         lastSteer = steer;
-        lastDrift = drift;
 
         car.SetInputs(throttle, steer, drift);
 
@@ -220,6 +247,57 @@ public class BumperCarAgent : Agent
                 $"HP: {(health != null ? health.CurrentHealth : 100f):F0}"
             );
         }
+    }
+
+    private BumperCarHealth FindNearestOpponent()
+    {
+        BumperCarHealth nearest = null;
+        float bestSqrDist = float.PositiveInfinity;
+        Vector3 myPos = transform.position;
+
+        if (arenaCars != null && arenaCars.Length > 1)
+        {
+            for (int i = 0; i < arenaCars.Length; i++)
+            {
+                BumperCarHealth candidate = arenaCars[i];
+                if (!IsValidOpponent(candidate))
+                    continue;
+
+                float sqrDist = (candidate.transform.position - myPos).sqrMagnitude;
+                if (sqrDist < bestSqrDist)
+                {
+                    bestSqrDist = sqrDist;
+                    nearest = candidate;
+                }
+            }
+
+            return nearest;
+        }
+
+        var allCars = BumperCarHealth.AllCars;
+        for (int i = 0; i < allCars.Count; i++)
+        {
+            BumperCarHealth candidate = allCars[i];
+            if (!IsValidOpponent(candidate))
+                continue;
+
+            float sqrDist = (candidate.transform.position - myPos).sqrMagnitude;
+            if (sqrDist < bestSqrDist)
+            {
+                bestSqrDist = sqrDist;
+                nearest = candidate;
+            }
+        }
+
+        return nearest;
+    }
+
+    private bool IsValidOpponent(BumperCarHealth candidate)
+    {
+        return candidate != null &&
+               candidate != health &&
+               candidate.isActiveAndEnabled &&
+               !candidate.IsDead;
     }
 
     private void HandleDamageTaken(float damageAmount, bool causedDeath)
@@ -272,7 +350,28 @@ public class BumperCarAgent : Agent
         }
     }
 
-    private void EvaluateDrivingStability(float throttle, float steer, bool drift)
+    private void EvaluatePursuitReward()
+    {
+        BumperCarHealth target = FindNearestOpponent();
+        if (target == null)
+            return;
+
+        Vector3 toTarget = target.transform.position - transform.position;
+        float sqrDist = toTarget.sqrMagnitude;
+        if (sqrDist < 0.0001f)
+            return;
+
+        Vector3 dirToTarget = toTarget / Mathf.Sqrt(sqrDist);
+        float closingSpeed = Vector3.Dot(body.linearVelocity, dirToTarget);
+
+        if (closingSpeed > MinClosingSpeedForPursuit)
+        {
+            float pursuitRatio = Mathf.Clamp01(closingSpeed / TargetForwardSpeed);
+            AddReward(PursuitReward * pursuitRatio);
+        }
+    }
+
+    private void EvaluateDrivingStability(float throttle)
     {
         float change = Mathf.Abs(throttle - lastThrottle);
         AddReward(-ThrottleChangePenalty * change);
@@ -285,16 +384,6 @@ public class BumperCarAgent : Agent
         if (reversedDirection)
         {
             AddReward(-DirectionSwitchPenalty);
-        }
-
-        if (drift != lastDrift)
-        {
-            AddReward(-DriftTogglePenalty);
-        }
-
-        if (drift && (Mathf.Abs(steer) < MinSteerForUsefulDrift || !car.IsDrifting))
-        {
-            AddReward(-UselessDriftPenalty);
         }
     }
 
