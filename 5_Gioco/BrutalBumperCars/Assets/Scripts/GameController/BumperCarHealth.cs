@@ -27,6 +27,20 @@ public class BumperCarHealth : MonoBehaviour
         new Color(0.96f, 0.36f, 0.78f)  // P8 - Magenta
     };
 
+    #region Costanti Bilanciamento Combattimento
+    private const float MaxHealthValue = 100f;
+    private const float DamageCooldownSeconds = 0.4f;
+    private const float MinimumImpactSpeed = 4.0f;
+    private const float SpeedToDamageMultiplier = 2.6f;
+    private const float MaxDamagePerHit = 65f;
+    private const float TieRamScoreThreshold = 2.0f;
+    private const float FlankBonusMultiplier = 1.2f;
+    private const float MutualHeadOnDamageScale = 0.4f;
+    private const float MutualHeadOnMaxDamageRatio = 0.6f;
+    private const float HeadOnRecoilDamageScale = 0.3f;
+    private const float HeadOnRecoilMaxDamageRatio = 0.35f;
+    #endregion
+
     [Header("Identità Player")]
     [Tooltip("Spunta se questa auto è controllata dal giocatore umano locale.")]
     [SerializeField] private bool isLocalPlayer = false;
@@ -36,26 +50,12 @@ public class BumperCarHealth : MonoBehaviour
     [SerializeField] private bool useCustomColor = false;
     [SerializeField] private Color customColor = Color.white;
 
-    [Header("Impostazioni Salute")]
-    [Min(1f)]
-    [SerializeField] private float maxHealth = 100f;
-    [Min(0f)]
-    [SerializeField] private float damageCooldown = 0.4f;
-
     [Header("Impostazioni Respawn")]
     [SerializeField] private bool autoRespawnOnDeath = true;
     [Min(0f)]
     [SerializeField] private float respawnDelay = 1.5f;
     [Min(0f)]
     [SerializeField] private float postRespawnInvulnerability = 1.5f;
-
-    [Header("Impostazioni Danno da Collisione")]
-    [Min(0f)]
-    [SerializeField] private float minimumImpactSpeed = 4f;
-    [Min(0f)]
-    [SerializeField] private float speedToDamageMultiplier = 3.5f;
-    [Min(0f)]
-    [SerializeField] private float tieSpeedThreshold = 0.5f;
 
     private Rigidbody vehicleRigidbody;
     private BumperCarController carController;
@@ -74,8 +74,8 @@ public class BumperCarHealth : MonoBehaviour
     public string DisplayName => $"PLAYER {playerNumber}";
     public Color PlayerColor { get; private set; }
     public float CurrentHealth => currentHealth;
-    public float MaxHealth => maxHealth;
-    public float NormalizedHealth => maxHealth > 0f ? currentHealth / maxHealth : 0f;
+    public float MaxHealth => MaxHealthValue;
+    public float NormalizedHealth => MaxHealthValue > 0f ? currentHealth / MaxHealthValue : 0f;
     public bool IsDead => currentHealth <= 0f;
 
     public event Action<float, float> OnHealthChanged;
@@ -84,6 +84,13 @@ public class BumperCarHealth : MonoBehaviour
     public event Action OnVehicleDestroyed;
     public event Action OnVehicleRespawned;
 
+    private struct DamageApplicationResult
+    {
+        public bool Applied;
+        public float ActualDamage;
+        public bool CausedDeath;
+    }
+
     private void Awake()
     {
         vehicleRigidbody = GetComponent<Rigidbody>();
@@ -91,7 +98,7 @@ public class BumperCarHealth : MonoBehaviour
 
         spawnPosition = transform.position;
         spawnRotation = transform.rotation;
-        currentHealth = maxHealth;
+        currentHealth = MaxHealthValue;
 
         if (!isLocalPlayer)
             isLocalPlayer = DetectLocalPlayerComponent();
@@ -195,25 +202,86 @@ public class BumperCarHealth : MonoBehaviour
         Vector3 centerOfMassA = carA.vehicleRigidbody.worldCenterOfMass;
         Vector3 centerOfMassB = carB.vehicleRigidbody.worldCenterOfMass;
 
-        Vector3 dirAtoB = (centerOfMassB - centerOfMassA).normalized;
+        Vector3 deltaAB = centerOfMassB - centerOfMassA;
+        if (deltaAB.sqrMagnitude < 0.0001f)
+            return;
+
+        Vector3 dirAtoB = deltaAB.normalized;
         Vector3 dirBtoA = -dirAtoB;
+
+        // Velocità reale di chiusura lungo la linea di impatto: evita danni falsi sui tamponamenti lenti.
+        float closingSpeed = Vector3.Dot(carA.lastPhysicsVelocity - carB.lastPhysicsVelocity, dirAtoB);
+        if (closingSpeed < MinimumImpactSpeed)
+            return;
 
         float speedATowardB = Mathf.Max(0f, Vector3.Dot(carA.lastPhysicsVelocity, dirAtoB));
         float speedBTowardA = Mathf.Max(0f, Vector3.Dot(carB.lastPhysicsVelocity, dirBtoA));
 
-        float speedDifference = Mathf.Abs(speedATowardB - speedBTowardA);
-        if (speedDifference < carA.tieSpeedThreshold)
-            return;
+        // Chi impatta col muso ha vantaggio rispetto a chi subisce sul fianco o sul retro.
+        float noseAlignA = Mathf.Clamp01(Vector3.Dot(carA.transform.forward, dirAtoB));
+        float noseAlignB = Mathf.Clamp01(Vector3.Dot(carB.transform.forward, dirBtoA));
 
-        BumperCarHealth attacker = speedATowardB > speedBTowardA ? carA : carB;
+        float ramScoreA = speedATowardB * (0.5f + 0.5f * noseAlignA);
+        float ramScoreB = speedBTowardA * (0.5f + 0.5f * noseAlignB);
+
+        float scoreDiff = Mathf.Abs(ramScoreA - ramScoreB);
+
+        // 1. Frontale alla pari: danno reciproco moderato a entrambi.
+        if (scoreDiff < TieRamScoreThreshold)
+        {
+            float mutualDamage = Mathf.Min(
+                MaxDamagePerHit * MutualHeadOnMaxDamageRatio,
+                closingSpeed * SpeedToDamageMultiplier * MutualHeadOnDamageScale);
+
+            ApplyMutualCollisionDamage(carA, carB, mutualDamage, mutualDamage);
+            return;
+        }
+
+        // 2. Attaccante prevalente (T-bone, tamponamento forte o frontale vinto in velocità).
+        BumperCarHealth attacker = ramScoreA > ramScoreB ? carA : carB;
         BumperCarHealth defender = attacker == carA ? carB : carA;
-        float attackerImpactSpeed = Mathf.Max(speedATowardB, speedBTowardA);
+        float defenderSpeedTowardAttacker = attacker == carA ? speedBTowardA : speedATowardB;
+        float defenderNoseAlign = attacker == carA ? noseAlignB : noseAlignA;
 
-        if (attackerImpactSpeed < attacker.minimumImpactSpeed)
-            return;
+        // Bonus fino a +20% per impatto pulito sul fianco o sul retro (T-bone).
+        float flankBonus = Mathf.Lerp(FlankBonusMultiplier, 1.0f, defenderNoseAlign);
+        float defenderDamage = Mathf.Min(
+            MaxDamagePerHit,
+            closingSpeed * SpeedToDamageMultiplier * flankBonus);
 
-        float calculatedDamage = speedDifference * attacker.speedToDamageMultiplier;
-        defender.TakeDamage(calculatedDamage, attacker);
+        // Leggero contraccolpo solo se anche il difensore stava caricando frontalmente.
+        float recoilDamage = 0f;
+        if (defenderSpeedTowardAttacker >= MinimumImpactSpeed && defenderNoseAlign > 0.5f)
+        {
+            recoilDamage = Mathf.Min(
+                MaxDamagePerHit * HeadOnRecoilMaxDamageRatio,
+                defenderSpeedTowardAttacker * SpeedToDamageMultiplier * HeadOnRecoilDamageScale);
+        }
+
+        ApplyMutualCollisionDamage(attacker, defender, recoilDamage, defenderDamage);
+    }
+
+    private static void ApplyMutualCollisionDamage(
+        BumperCarHealth carA,
+        BumperCarHealth carB,
+        float damageToA,
+        float damageToB)
+    {
+        DamageApplicationResult resultA = damageToA > 0f ? carA.ApplyDamageRaw(damageToA) : default;
+        DamageApplicationResult resultB = damageToB > 0f ? carB.ApplyDamageRaw(damageToB) : default;
+
+        // Notifica prima tutti i danni inflitti, poi quelli subiti (evita che un EndEpisode sposti reward al turno dopo).
+        if (resultB.Applied)
+            carA.NotifyDamageDealt(resultB.ActualDamage, resultB.CausedDeath);
+
+        if (resultA.Applied)
+            carB.NotifyDamageDealt(resultA.ActualDamage, resultA.CausedDeath);
+
+        if (resultA.Applied)
+            carA.FinalizeDamageTaken(resultA);
+
+        if (resultB.Applied)
+            carB.FinalizeDamageTaken(resultB);
     }
 
     public void TakeDamage(float amount)
@@ -223,40 +291,54 @@ public class BumperCarHealth : MonoBehaviour
 
     public void TakeDamage(float amount, BumperCarHealth attacker)
     {
+        DamageApplicationResult result = ApplyDamageRaw(amount);
+        if (!result.Applied)
+            return;
+
+        if (attacker != null)
+            attacker.NotifyDamageDealt(result.ActualDamage, result.CausedDeath);
+
+        FinalizeDamageTaken(result);
+    }
+
+    private DamageApplicationResult ApplyDamageRaw(float amount)
+    {
         if (IsDead || amount <= 0f)
-            return;
+            return default;
 
-        if (Time.time < invulnerableUntilTimestamp)
-            return;
+        if (Time.fixedTime < invulnerableUntilTimestamp)
+            return default;
 
-        if (Time.time - lastDamageTimestamp < damageCooldown)
-            return;
+        if (Time.fixedTime - lastDamageTimestamp < DamageCooldownSeconds)
+            return default;
 
         float previousHealth = currentHealth;
-        currentHealth = Mathf.Clamp(currentHealth - amount, 0f, maxHealth);
+        currentHealth = Mathf.Clamp(currentHealth - amount, 0f, MaxHealthValue);
         float actualDamage = previousHealth - currentHealth;
 
         if (actualDamage <= 0f)
-            return;
+            return default;
 
-        lastDamageTimestamp = Time.time;
+        lastDamageTimestamp = Time.fixedTime;
         NotifyHealthChanged();
 
         bool causedDeath = IsDead;
-
         if (causedDeath)
             OnVehicleDestroyed?.Invoke();
 
-        // Notifica prima attaccante e difensore: in training il difensore
-        // potrebbe chiudere subito l'episodio e resettare la salute.
-        if (attacker != null)
-            attacker.NotifyDamageDealt(actualDamage, causedDeath);
+        return new DamageApplicationResult
+        {
+            Applied = true,
+            ActualDamage = actualDamage,
+            CausedDeath = causedDeath
+        };
+    }
 
-        OnDamageTaken?.Invoke(actualDamage, causedDeath);
+    private void FinalizeDamageTaken(DamageApplicationResult result)
+    {
+        OnDamageTaken?.Invoke(result.ActualDamage, result.CausedDeath);
 
-        // Avvia il respawn temporizzato solo se l'auto è ancora morta
-        // (cioè non è già stata resettata da un EndEpisode in training).
-        if (causedDeath && IsDead && autoRespawnOnDeath && respawnCoroutine == null)
+        if (result.CausedDeath && IsDead && autoRespawnOnDeath && respawnCoroutine == null)
             respawnCoroutine = StartCoroutine(RespawnRoutine());
     }
 
@@ -278,7 +360,7 @@ public class BumperCarHealth : MonoBehaviour
     {
         carController.ResetForEpisode(spawnPosition, spawnRotation);
         ResetHealth();
-        invulnerableUntilTimestamp = Time.time + postRespawnInvulnerability;
+        invulnerableUntilTimestamp = Time.fixedTime + postRespawnInvulnerability;
         OnVehicleRespawned?.Invoke();
     }
 
@@ -315,14 +397,14 @@ public class BumperCarHealth : MonoBehaviour
 
     public void ResetHealth()
     {
-        currentHealth = maxHealth;
+        currentHealth = MaxHealthValue;
         lastDamageTimestamp = float.NegativeInfinity;
         NotifyHealthChanged();
     }
 
     private void NotifyHealthChanged()
     {
-        OnHealthChanged?.Invoke(currentHealth, maxHealth);
-        OnAnyCarHealthChanged?.Invoke(this, currentHealth, maxHealth);
+        OnHealthChanged?.Invoke(currentHealth, MaxHealthValue);
+        OnAnyCarHealthChanged?.Invoke(this, currentHealth, MaxHealthValue);
     }
 }

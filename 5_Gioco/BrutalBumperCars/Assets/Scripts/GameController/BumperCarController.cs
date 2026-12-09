@@ -27,27 +27,28 @@ public class BumperCarController : MonoBehaviour
     private const float MaxForwardSpeed = 24f;
     private const float MaxReverseSpeed = 12f;
     private const float MaxForwardAcceleration = 28f;
-    private const float ReverseAcceleration = 14f;
-    private const float CounterBrakingDeceleration = 40f;
+    private const float LowSpeedAccelerationMultiplier = 0.85f;
+    private const float ReverseAcceleration = 16f;
+    private const float CounterBrakingDeceleration = 42f;
     private const float CoastingDeceleration = 12f;
     #endregion
 
     #region Costanti Sterzo & Inerzia
     private const float BaseTurnRateDegreesPerSec = 130f;
     private const float FullSteeringReferenceSpeed = 24f;
-    private const float LowSpeedSteeringMultiplier = 0.5f;
-    private const float SteeringInputResponseRate = 9f;
-    private const float SteeringAngularInertia = 4f;
+    private const float LowSpeedSteeringMultiplier = 0.6f;
+    private const float SteeringInputResponseRate = 10f;
+    private const float SteeringAngularInertia = 5f;
     #endregion
 
     #region Costanti Aderenza & Drift Dinamico
     private const float NormalLateralGripRate = 20f;
-    private const float DriftBaseLateralGripRate = 2.5f;
-    private const float DriftHighSpeedMinGripRate = 0.05f;
-    private const float GripModeTransitionRate = 10f;
-    private const float DriftTurnRateMultiplier = 1.8f;
-    private const float DriftSlipOversteerMultiplier = 2f;
-    private const float DriftMaxSpeedMultiplier = 0.75f;
+    private const float DriftBaseLateralGripRate = 4.5f;
+    private const float DriftHighSpeedMinGripRate = 1.6f;
+    private const float GripModeTransitionRate = 12f;
+    private const float DriftTurnRateMultiplier = 1.55f;
+    private const float DriftSlipOversteerMultiplier = 0.65f;
+    private const float DriftMaxSpeedMultiplier = 0.88f;
     private const float MinimumSpeedToDrift = 5f;
     #endregion
 
@@ -92,11 +93,11 @@ public class BumperCarController : MonoBehaviour
     private Vector3 smoothedGroundNormal = Vector3.up;
 
     public bool IsDrifting { get; private set; }
+    public bool IsGrounded => Time.fixedTime - lastGroundedTimestamp <= GroundedCoyoteGraceTime;
     public float CurrentSteer => smoothedSteerInput;
     public float EffectiveSteer => actualAppliedSteer;
     public Quaternion VisualTiltRotation => visualBodyPivot != null ? visualBodyPivot.localRotation : Quaternion.identity;
     public Transform VisualPivot => visualBodyPivot;
-    private bool IsGrounded => Time.fixedTime - lastGroundedTimestamp <= GroundedCoyoteGraceTime;
     #endregion
 
     #endregion
@@ -322,7 +323,7 @@ public class BumperCarController : MonoBehaviour
     {
         IsDrifting = isVehicleGrounded && isDriftButtonHeld && planarSpeed >= MinimumSpeedToDrift;
         float targetMaxSpeed = IsDrifting ? MaxForwardSpeed * DriftMaxSpeedMultiplier : MaxForwardSpeed;
-        activeMaxSpeedLimit = Mathf.MoveTowards(activeMaxSpeedLimit, targetMaxSpeed, 10f * deltaTime);
+        activeMaxSpeedLimit = Mathf.MoveTowards(activeMaxSpeedLimit, targetMaxSpeed, 14f * deltaTime);
     }
 
     #endregion
@@ -393,7 +394,7 @@ public class BumperCarController : MonoBehaviour
     private static float ComputeProgressiveForwardAcceleration(float forwardSpeed)
     {
         float forwardSpeedRatio = Mathf.Clamp01(Mathf.Max(forwardSpeed, 0f) / MaxForwardSpeed);
-        return MaxForwardAcceleration * Mathf.Lerp(0.25f, 1f, Mathf.Pow(forwardSpeedRatio, 2.2f));
+        return MaxForwardAcceleration * Mathf.Lerp(LowSpeedAccelerationMultiplier, 1f, Mathf.Sqrt(forwardSpeedRatio));
     }
 
     private void ComputeReverseThrottleParameters(float forwardSpeed, out float desiredForwardSpeed, out float appliedAccelerationRate)
@@ -472,8 +473,7 @@ public class BumperCarController : MonoBehaviour
 
     private void UpdateActualAppliedSteer(float deltaTime)
     {
-        float effectiveSteeringInertia = IsDrifting ? SteeringAngularInertia * 0.5f : SteeringAngularInertia;
-        actualAppliedSteer = Mathf.MoveTowards(actualAppliedSteer, smoothedSteerInput, effectiveSteeringInertia * deltaTime);
+        actualAppliedSteer = Mathf.MoveTowards(actualAppliedSteer, smoothedSteerInput, SteeringAngularInertia * deltaTime);
     }
 
     private float ComputeBaseYawRateDegrees(float totalPlanarSpeed, float forwardSpeed)

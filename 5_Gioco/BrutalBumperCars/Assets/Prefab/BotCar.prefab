@@ -478,7 +478,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_BrainParameters:
-    VectorObservationSize: 13
+    VectorObservationSize: 20
     NumStackedVectorObservations: 1
     m_ActionSpec:
       m_NumContinuousActions: 2
@@ -544,14 +544,14 @@ MonoBehaviour:
   m_DetectableTags:
   - Car
   - Obstacle
-  m_RaysPerDirection: 12
+  m_RaysPerDirection: 8
   m_MaxRayDegrees: 180
   m_SphereCastRadius: 0.3
   m_RayLength: 35
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294966984
-  m_ObservationStacks: 3
+  m_ObservationStacks: 2
   m_AlternatingRayOrder: 1
   m_UseBatchedRaycasts: 0
   rayHitColor: {r: 1, g: 0, b: 0.08701134, a: 1}
@@ -574,14 +574,9 @@ MonoBehaviour:
   playerNumber: 0
   useCustomColor: 0
   customColor: {r: 1, g: 1, b: 1, a: 1}
-  maxHealth: 100
-  damageCooldown: 0.4
   autoRespawnOnDeath: 1
   respawnDelay: 1.5
   postRespawnInvulnerability: 1.5
-  minimumImpactSpeed: 4
-  speedToDamageMultiplier: 3.5
-  tieSpeedThreshold: 0.5
 --- !u!4 &8935563883213181121 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 13ff3a9497056df41bc3aa38bce8733c, type: 3}

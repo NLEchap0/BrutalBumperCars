@@ -452,7 +452,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -7635826562936255635, guid: a21cc34c03610a34db80c8c37256ce35, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
+      propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: c3747d9e8692fad40814b1edd05f255a, type: 2}
     - target: {fileID: 919132149155446097, guid: a21cc34c03610a34db80c8c37256ce35, type: 3}
@@ -11517,7 +11517,7 @@ PrefabInstance:
       value: 180
       objectReference: {fileID: 0}
     - target: {fileID: -7635826562936255635, guid: a21cc34c03610a34db80c8c37256ce35, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
+      propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: c3747d9e8692fad40814b1edd05f255a, type: 2}
     - target: {fileID: 919132149155446097, guid: a21cc34c03610a34db80c8c37256ce35, type: 3}
@@ -12153,14 +12153,9 @@ MonoBehaviour:
   playerNumber: 0
   useCustomColor: 0
   customColor: {r: 1, g: 1, b: 1, a: 1}
-  maxHealth: 100
-  damageCooldown: 0.4
   autoRespawnOnDeath: 1
   respawnDelay: 1.5
   postRespawnInvulnerability: 1.5
-  minimumImpactSpeed: 4
-  speedToDamageMultiplier: 3.5
-  tieSpeedThreshold: 0.5
 --- !u!1 &4038320875852510008
 GameObject:
   m_ObjectHideFlags: 0
