@@ -253,7 +253,6 @@ public class BumperCarAgent : Agent
         BumperCarHealth nearest = null;
         float bestSqrDist = float.PositiveInfinity;
         Vector3 myPos = transform.position;
-
         if (arenaCars != null && arenaCars.Length > 1)
         {
             for (int i = 0; i < arenaCars.Length; i++)
@@ -269,7 +268,6 @@ public class BumperCarAgent : Agent
                     nearest = candidate;
                 }
             }
-
             return nearest;
         }
 
@@ -287,7 +285,6 @@ public class BumperCarAgent : Agent
                 nearest = candidate;
             }
         }
-
         return nearest;
     }
 

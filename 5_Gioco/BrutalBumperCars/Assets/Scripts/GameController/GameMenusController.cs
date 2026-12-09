@@ -43,23 +43,32 @@ public class GameMenusController : MonoBehaviour
     {
         if (Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            if (!menuOpen)
-            {
-                menuOpen = !menuOpen;
-                cameraLookController.SetLookEnabled(!menuOpen);
-                playerCarInput.enabled = !menuOpen;
-                gameMenus.SetActive(menuOpen);
-            }
-            else if(!settingsOpen)
-            {
-                menuOpen = !menuOpen;
-                cameraLookController.SetLookEnabled(!menuOpen);
-                playerCarInput.enabled = !menuOpen;
-                gameMenus.SetActive(menuOpen);
-            }
+            OpenMenu();
         }
     }
 
+    public void OpenMenu()
+    {
+        if (!menuOpen)
+        {
+            menuOpen = !menuOpen;
+            cameraLookController.SetLookEnabled(!menuOpen);
+            playerCarInput.enabled = !menuOpen;
+            gameMenus.SetActive(menuOpen);
+        }
+        else if (!settingsOpen || !commandsOpen)
+        {
+            CloseMenu();
+        }
+    }
+
+    public void CloseMenu()
+    {
+        menuOpen = !menuOpen;
+        cameraLookController.SetLookEnabled(!menuOpen);
+        playerCarInput.enabled = !menuOpen;
+        gameMenus.SetActive(menuOpen);
+    }
     public void OpenSettings()
     {
         if (menuOpen) 
@@ -101,6 +110,14 @@ public class GameMenusController : MonoBehaviour
             commandsOpen = !commandsOpen;
             settingsMenu.SetActive(settingsOpen);
             commandsMenu.SetActive(commandsOpen);
+        }
+    }
+
+    public void RetrunToMenuScene()
+    {
+        if (menuOpen) 
+        {
+
         }
     }
 
