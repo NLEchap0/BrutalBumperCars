@@ -1,12 +1,25 @@
-
 using UnityEngine;
 using UnityEngine.Audio;
 
 public class AudioMixerController : MonoBehaviour
 {
+    public static AudioMixerController Instance { get; private set; }
+
     [SerializeField] private AudioMixer audioMixer;
 
     private const float MinDecibels = -80f;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
 
     private void Start()
     {
