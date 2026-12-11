@@ -6,6 +6,7 @@ public class GameMenusController : MonoBehaviour
     private bool menuOpen = false;
     private bool settingsOpen = false;
     private bool commandsOpen = false;
+    private bool confirmExitOpen = false;
 
     private Vector2 originalAnchorMin;
     private Vector2 originalAnchorMax;
@@ -29,6 +30,8 @@ public class GameMenusController : MonoBehaviour
     private GameObject settingsMenu;
     [SerializeField]
     private GameObject commandsMenu;
+    [SerializeField]
+    private GameObject confirmExitMenu;
 
     private void Awake()
     {
@@ -56,7 +59,7 @@ public class GameMenusController : MonoBehaviour
             playerCarInput.enabled = !menuOpen;
             gameMenus.SetActive(menuOpen);
         }
-        else if (!settingsOpen || !commandsOpen)
+        else if (!settingsOpen || !commandsOpen || !confirmExitOpen)
         {
             CloseMenu();
         }
@@ -113,11 +116,35 @@ public class GameMenusController : MonoBehaviour
         }
     }
 
+    public void OpenConfirmExit()
+    {
+        if (menuOpen)
+        {
+            confirmExitOpen = !confirmExitOpen;
+            buttons.SetActive(!confirmExitOpen);
+            confirmExitMenu.SetActive(confirmExitOpen);
+        }
+    }
+
+    public void CloseConfirmExit()
+    {
+        if (menuOpen)
+        {
+            confirmExitOpen = !confirmExitOpen;
+            buttons.SetActive(!confirmExitOpen);
+            confirmExitMenu.SetActive(confirmExitOpen);
+        }
+    }
+
     public void RetrunToMenuScene()
     {
         if (menuOpen) 
         {
-
+            confirmExitOpen = !confirmExitOpen;
+            menuOpen = !menuOpen;
+            buttons.SetActive(!confirmExitOpen);
+            confirmExitMenu.SetActive(confirmExitOpen);
+            gameMenus.SetActive(menuOpen);
         }
     }
 

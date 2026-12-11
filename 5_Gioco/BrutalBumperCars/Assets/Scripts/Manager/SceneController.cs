@@ -20,4 +20,9 @@ public class SceneController : MonoBehaviour
     {
         SceneManager.LoadScene("GameScene");
     }
+
+    public void ChangeSceneToMenu()
+    {
+        SceneManager.LoadScene("MenuScene");
+    }
 }
