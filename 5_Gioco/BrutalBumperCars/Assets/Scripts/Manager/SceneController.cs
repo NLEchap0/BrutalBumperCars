@@ -18,6 +18,8 @@ public class SceneController : MonoBehaviour
     }
     public void ChangeSceneToGame()
     {
+        Debug.Log("StartGame richiamato");
+
         SceneManager.LoadScene("GameScene");
     }
 

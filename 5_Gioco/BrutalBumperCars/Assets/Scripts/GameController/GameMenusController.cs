@@ -33,6 +33,7 @@ public class GameMenusController : MonoBehaviour
     [SerializeField]
     private GameObject confirmExitMenu;
 
+
     private void Awake()
     {
         originalAnchorMin = bg.anchorMin;
@@ -145,6 +146,8 @@ public class GameMenusController : MonoBehaviour
             buttons.SetActive(!confirmExitOpen);
             confirmExitMenu.SetActive(confirmExitOpen);
             gameMenus.SetActive(menuOpen);
+
+            SceneController.Instance.ChangeSceneToMenu();
         }
     }
 
