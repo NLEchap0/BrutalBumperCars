@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -50,13 +49,6 @@ public class BumperCarHealth : MonoBehaviour
     [SerializeField] private bool useCustomColor = false;
     [SerializeField] private Color customColor = Color.white;
 
-    [Header("Impostazioni Respawn")]
-    [SerializeField] private bool autoRespawnOnDeath = true;
-    [Min(0f)]
-    [SerializeField] private float respawnDelay = 1.5f;
-    [Min(0f)]
-    [SerializeField] private float postRespawnInvulnerability = 1.5f;
-
     private Rigidbody vehicleRigidbody;
     private BumperCarController carController;
 
@@ -65,9 +57,7 @@ public class BumperCarHealth : MonoBehaviour
 
     private float currentHealth;
     private float lastDamageTimestamp = float.NegativeInfinity;
-    private float invulnerableUntilTimestamp = float.NegativeInfinity;
     private Vector3 lastPhysicsVelocity;
-    private Coroutine respawnCoroutine;
 
     public int PlayerNumber => playerNumber;
     public bool IsLocalPlayer => isLocalPlayer;
@@ -82,7 +72,6 @@ public class BumperCarHealth : MonoBehaviour
     public event Action<float, bool> OnDamageTaken;
     public event Action<float, bool> OnDamageDealt;
     public event Action OnVehicleDestroyed;
-    public event Action OnVehicleRespawned;
 
     private struct DamageApplicationResult
     {
@@ -116,12 +105,6 @@ public class BumperCarHealth : MonoBehaviour
 
     private void OnDisable()
     {
-        if (respawnCoroutine != null)
-        {
-            StopCoroutine(respawnCoroutine);
-            respawnCoroutine = null;
-        }
-
         if (activeCars.Remove(this))
             OnCarUnregistered?.Invoke(this);
     }
@@ -306,9 +289,6 @@ public class BumperCarHealth : MonoBehaviour
         if (IsDead || amount <= 0f)
             return default;
 
-        if (Time.fixedTime < invulnerableUntilTimestamp)
-            return default;
-
         if (Time.fixedTime - lastDamageTimestamp < DamageCooldownSeconds)
             return default;
 
@@ -338,8 +318,8 @@ public class BumperCarHealth : MonoBehaviour
     {
         OnDamageTaken?.Invoke(result.ActualDamage, result.CausedDeath);
 
-        if (result.CausedDeath && IsDead && autoRespawnOnDeath && respawnCoroutine == null)
-            respawnCoroutine = StartCoroutine(RespawnRoutine());
+        if (result.CausedDeath && IsDead)
+            gameObject.SetActive(false);
     }
 
     private void NotifyDamageDealt(float damageAmount, bool causedKill)
@@ -347,32 +327,12 @@ public class BumperCarHealth : MonoBehaviour
         OnDamageDealt?.Invoke(damageAmount, causedKill);
     }
 
-    private IEnumerator RespawnRoutine()
-    {
-        if (respawnDelay > 0f)
-            yield return new WaitForSeconds(respawnDelay);
-
-        RespawnNow();
-        respawnCoroutine = null;
-    }
-
-    public void RespawnNow()
-    {
-        carController.ResetForEpisode(spawnPosition, spawnRotation);
-        ResetHealth();
-        invulnerableUntilTimestamp = Time.fixedTime + postRespawnInvulnerability;
-        OnVehicleRespawned?.Invoke();
-    }
-
     public void ResetForEpisode()
     {
-        if (respawnCoroutine != null)
-        {
-            StopCoroutine(respawnCoroutine);
-            respawnCoroutine = null;
-        }
+        if (!gameObject.activeSelf)
+            gameObject.SetActive(true);
 
-        invulnerableUntilTimestamp = float.NegativeInfinity;
+        carController.ResetForEpisode(spawnPosition, spawnRotation);
         lastPhysicsVelocity = Vector3.zero;
         ResetHealth();
     }
