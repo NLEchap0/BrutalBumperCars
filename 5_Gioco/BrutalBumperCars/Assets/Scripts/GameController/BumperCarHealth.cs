@@ -27,7 +27,7 @@ public class BumperCarHealth : MonoBehaviour
     };
 
     #region Costanti Bilanciamento Combattimento
-    private const float MaxHealthValue = 100f;
+    private const float MaxHealthValue = 250f;
     private const float DamageCooldownSeconds = 0.4f;
     private const float MinimumImpactSpeed = 4.0f;
     private const float SpeedToDamageMultiplier = 2.6f;
@@ -71,12 +71,15 @@ public class BumperCarHealth : MonoBehaviour
     public event Action<float, float> OnHealthChanged;
     public event Action<float, bool> OnDamageTaken;
     public event Action<float, bool> OnDamageDealt;
+    // (victim, actualDamage, victimPreviousNormalizedHealth, causedKill, wasCleanHitWithoutRecoil)
+    public event Action<BumperCarHealth, float, float, bool, bool> OnDamageDealtDetailed;
     public event Action OnVehicleDestroyed;
 
     private struct DamageApplicationResult
     {
         public bool Applied;
         public float ActualDamage;
+        public float PreviousNormalizedHealth;
         public bool CausedDeath;
     }
 
@@ -192,7 +195,6 @@ public class BumperCarHealth : MonoBehaviour
         Vector3 dirAtoB = deltaAB.normalized;
         Vector3 dirBtoA = -dirAtoB;
 
-        // Velocità reale di chiusura lungo la linea di impatto: evita danni falsi sui tamponamenti lenti.
         float closingSpeed = Vector3.Dot(carA.lastPhysicsVelocity - carB.lastPhysicsVelocity, dirAtoB);
         if (closingSpeed < MinimumImpactSpeed)
             return;
@@ -200,7 +202,6 @@ public class BumperCarHealth : MonoBehaviour
         float speedATowardB = Mathf.Max(0f, Vector3.Dot(carA.lastPhysicsVelocity, dirAtoB));
         float speedBTowardA = Mathf.Max(0f, Vector3.Dot(carB.lastPhysicsVelocity, dirBtoA));
 
-        // Chi impatta col muso ha vantaggio rispetto a chi subisce sul fianco o sul retro.
         float noseAlignA = Mathf.Clamp01(Vector3.Dot(carA.transform.forward, dirAtoB));
         float noseAlignB = Mathf.Clamp01(Vector3.Dot(carB.transform.forward, dirBtoA));
 
@@ -226,13 +227,11 @@ public class BumperCarHealth : MonoBehaviour
         float defenderSpeedTowardAttacker = attacker == carA ? speedBTowardA : speedATowardB;
         float defenderNoseAlign = attacker == carA ? noseAlignB : noseAlignA;
 
-        // Bonus fino a +20% per impatto pulito sul fianco o sul retro (T-bone).
         float flankBonus = Mathf.Lerp(FlankBonusMultiplier, 1.0f, defenderNoseAlign);
         float defenderDamage = Mathf.Min(
             MaxDamagePerHit,
             closingSpeed * SpeedToDamageMultiplier * flankBonus);
 
-        // Leggero contraccolpo solo se anche il difensore stava caricando frontalmente.
         float recoilDamage = 0f;
         if (defenderSpeedTowardAttacker >= MinimumImpactSpeed && defenderNoseAlign > 0.5f)
         {
@@ -255,10 +254,10 @@ public class BumperCarHealth : MonoBehaviour
 
         // Notifica prima tutti i danni inflitti, poi quelli subiti (evita che un EndEpisode sposti reward al turno dopo).
         if (resultB.Applied)
-            carA.NotifyDamageDealt(resultB.ActualDamage, resultB.CausedDeath);
+            carA.NotifyDamageDealt(carB, resultB.ActualDamage, resultB.PreviousNormalizedHealth, resultB.CausedDeath, !resultA.Applied);
 
         if (resultA.Applied)
-            carB.NotifyDamageDealt(resultA.ActualDamage, resultA.CausedDeath);
+            carB.NotifyDamageDealt(carA, resultA.ActualDamage, resultA.PreviousNormalizedHealth, resultA.CausedDeath, !resultB.Applied);
 
         if (resultA.Applied)
             carA.FinalizeDamageTaken(resultA);
@@ -279,7 +278,7 @@ public class BumperCarHealth : MonoBehaviour
             return;
 
         if (attacker != null)
-            attacker.NotifyDamageDealt(result.ActualDamage, result.CausedDeath);
+            attacker.NotifyDamageDealt(this, result.ActualDamage, result.PreviousNormalizedHealth, result.CausedDeath, true);
 
         FinalizeDamageTaken(result);
     }
@@ -293,6 +292,7 @@ public class BumperCarHealth : MonoBehaviour
             return default;
 
         float previousHealth = currentHealth;
+        float previousNormalizedHealth = MaxHealthValue > 0f ? previousHealth / MaxHealthValue : 0f;
         currentHealth = Mathf.Clamp(currentHealth - amount, 0f, MaxHealthValue);
         float actualDamage = previousHealth - currentHealth;
 
@@ -310,6 +310,7 @@ public class BumperCarHealth : MonoBehaviour
         {
             Applied = true,
             ActualDamage = actualDamage,
+            PreviousNormalizedHealth = previousNormalizedHealth,
             CausedDeath = causedDeath
         };
     }
@@ -322,19 +323,32 @@ public class BumperCarHealth : MonoBehaviour
             gameObject.SetActive(false);
     }
 
-    private void NotifyDamageDealt(float damageAmount, bool causedKill)
+    private void NotifyDamageDealt(
+        BumperCarHealth victim,
+        float damageAmount,
+        float victimPreviousNormalizedHealth,
+        bool causedKill,
+        bool wasCleanHit)
     {
         OnDamageDealt?.Invoke(damageAmount, causedKill);
+        OnDamageDealtDetailed?.Invoke(victim, damageAmount, victimPreviousNormalizedHealth, causedKill, wasCleanHit);
     }
 
     public void ResetForEpisode()
     {
+        ResetForEpisode(true, null);
+    }
+
+    public void ResetForEpisode(bool resetTransform, float? overrideStartingHealth = null)
+    {
         if (!gameObject.activeSelf)
             gameObject.SetActive(true);
 
-        carController.ResetForEpisode(spawnPosition, spawnRotation);
+        if (resetTransform)
+            carController.ResetForEpisode(spawnPosition, spawnRotation);
+
         lastPhysicsVelocity = Vector3.zero;
-        ResetHealth();
+        ResetHealth(overrideStartingHealth);
     }
 
     public void SetSpawnPoint(Vector3 newPosition, Quaternion newRotation)
@@ -357,7 +371,15 @@ public class BumperCarHealth : MonoBehaviour
 
     public void ResetHealth()
     {
-        currentHealth = MaxHealthValue;
+        ResetHealth(null);
+    }
+
+    private void ResetHealth(float? overrideStartingHealth)
+    {
+        currentHealth = overrideStartingHealth.HasValue
+            ? Mathf.Clamp(overrideStartingHealth.Value, 1f, MaxHealthValue)
+            : MaxHealthValue;
+
         lastDamageTimestamp = float.NegativeInfinity;
         NotifyHealthChanged();
     }
